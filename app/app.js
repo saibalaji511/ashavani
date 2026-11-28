@@ -100,7 +100,7 @@
     heading.innerHTML = t.todayVisits + (todayVisits.length ? ' <span class="count">(' + todayVisits.length + ')</span>' : '');
 
     if (todayVisits.length === 0) {
-      list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><p>' + t.noVisits + '</p></div>';
+      list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><p id="no-visits-text">' + esc(t.noVisits) + '</p></div>';
       return;
     }
 
@@ -801,10 +801,14 @@
 
   function updateUIStrings() {
     var t = getLangTexts(language);
-    document.getElementById("helper-text").textContent = t.helperText;
-    document.getElementById("listening-text").textContent = t.listeningText;
-    document.getElementById("quick-input").placeholder = t.typePrompt;
-    document.getElementById("no-visits-text").textContent = t.noVisits;
+    var helper = document.getElementById("helper-text");
+    var listening = document.getElementById("listening-text");
+    var quickInput = document.getElementById("quick-input");
+    var noVisits = document.getElementById("no-visits-text");
+    if (helper) helper.textContent = t.helperText;
+    if (listening) listening.textContent = t.listeningText;
+    if (quickInput) quickInput.placeholder = t.typePrompt;
+    if (noVisits) noVisits.textContent = t.noVisits;
     renderVisits();
   }
 

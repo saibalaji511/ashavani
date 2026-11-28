@@ -236,4 +236,15 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
     assert.match(elements.get("error-text").textContent, /no visits/i);
   });
+
+  it("handles language switching safely even when #no-visits-text is not in the DOM", function () {
+    const { sandbox, elements } = bootApp();
+    const origGetById = sandbox.document.getElementById.bind(sandbox.document);
+    sandbox.document.getElementById = (id) => (id === "no-visits-text" ? null : origGetById(id));
+
+    const langEl = elements.get("lang-select");
+    langEl.value = "tenglish";
+    assert.doesNotThrow(() => langEl.onchange.call(langEl));
+    assert.equal(elements.get("helper-text").textContent, "Maatladi save cheyyandi");
+  });
 });
