@@ -8,6 +8,7 @@ var ASSETS = [
   "/index.html",
   "/style.css",
   "/parser.js",
+  "/storage.js",
   "/app.js",
   "/icon.svg"
 ];
