@@ -1,0 +1,239 @@
+/* ───────────────────────────────────────────────────────────────
+   AshaVani – App UI & Speech/Clipboard error-handling tests
+   Runs app.js inside a lightweight Node vm sandbox with DOM/API stubs
+   ─────────────────────────────────────────────────────────────── */
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const PARSER_SRC  = fs.readFileSync(path.join(__dirname, "../app/parser.js"), "utf8");
+const STORAGE_SRC = fs.readFileSync(path.join(__dirname, "../app/storage.js"), "utf8");
+const APP_SRC     = fs.readFileSync(path.join(__dirname, "../app/app.js"), "utf8");
+
+function makeClassList(initial) {
+  const set = new Set(initial || []);
+  return {
+    add: (...cls) => cls.forEach(c => set.add(c)),
+    remove: (...cls) => cls.forEach(c => set.delete(c)),
+    toggle: (c, force) => {
+      if (force === undefined) {
+        if (set.has(c)) { set.delete(c); return false; }
+        set.add(c); return true;
+      }
+      if (force) set.add(c); else set.delete(c);
+      return !!force;
+    },
+    contains: (c) => set.has(c)
+  };
+}
+
+function makeEl(id, initialClasses) {
+  return {
+    id,
+    textContent: "",
+    innerHTML: "",
+    value: "",
+    placeholder: "",
+    checked: false,
+    style: {},
+    dataset: {},
+    className: "",
+    classList: makeClassList(initialClasses),
+    children: [],
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = v; },
+    getAttribute(k) { return this.attrs[k]; },
+    appendChild(c) { this.children.push(c); },
+    addEventListener() {},
+    querySelectorAll() { return []; },
+    onclick: null,
+    onchange: null
+  };
+}
+
+function bootApp(overrides = {}) {
+  const elements = new Map();
+  const ids = [
+    "error-banner", "error-text", "error-close",
+    "noise-banner", "noise-text", "noise-close",
+    "online-badge", "visits-heading", "visits-list", "drafts-list",
+    "helper-text", "listening-text", "listening-label",
+    "quick-input", "quick-input-row", "type-toggle", "quick-submit",
+    "no-visits-text", "waveform", "mic-btn", "lang-select",
+    "tab-visits-btn", "tab-drafts-btn", "tab-visits", "tab-drafts",
+    "btn-confirm", "btn-reject", "review-overlay", "review-sheet",
+    "review-fields", "review-risk-banner", "btn-review-sms",
+    "btn-close-summary", "summary-overlay", "summary-drawer",
+    "summary-title", "summary-stats", "btn-export-csv", "btn-export-fhir",
+    "manual-close", "manual-modal-bg", "manual-modal", "btn-manual-save",
+    "sms-close", "sms-modal-bg", "sms-modal", "sms-preview", "btn-sms-open", "btn-sms-copy",
+    "btn-settings", "settings-close", "settings-modal-bg", "settings-modal", "sim-offline",
+    "test-toggle", "test-buttons", "speaking-box", "speaking-text",
+    "transcript-box", "transcript-text"
+  ];
+  for (const id of ids) {
+    const cls = (id === "error-banner" || id === "noise-banner" || id === "test-buttons") ? ["hidden"] : [];
+    elements.set(id, makeEl(id, cls));
+  }
+  elements.get("lang-select").value = "hinglish";
+
+  const mockStoreData = {};
+  const mockLocalStorage = {
+    getItem: (k) => (k in mockStoreData ? mockStoreData[k] : null),
+    setItem: (k, v) => { mockStoreData[k] = String(v); },
+    removeItem: (k) => { delete mockStoreData[k]; }
+  };
+
+  const timers = [];
+  const sandbox = {
+    console: { log() {}, warn() {}, error() {} },
+    setTimeout: (fn) => { timers.push(fn); return timers.length; },
+    clearTimeout: () => {},
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+    Date, Math, JSON, Array, Object, String, Number, Boolean, RegExp, Error, Promise, encodeURIComponent,
+    localStorage: mockLocalStorage,
+    navigator: { onLine: true, ...(overrides.navigator || {}) },
+    document: {
+      readyState: "complete",
+      getElementById(id) {
+        if (!elements.has(id)) elements.set(id, makeEl(id));
+        return elements.get(id);
+      },
+      createElement(tag) { return makeEl(tag); },
+      querySelector() { return null; },
+      querySelectorAll() { return []; },
+      addEventListener() {}
+    },
+    addEventListener() {}
+  };
+  sandbox.window = sandbox;
+  Object.assign(sandbox, overrides.window || {});
+
+  vm.createContext(sandbox);
+  vm.runInContext(PARSER_SRC, sandbox);
+  vm.runInContext(STORAGE_SRC, sandbox);
+  vm.runInContext(APP_SRC, sandbox);
+
+  return { sandbox, elements, timers };
+}
+
+describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", function () {
+
+  it("shows error banner and quick text input when SpeechRecognition is unsupported", function () {
+    const { elements } = bootApp();
+    elements.get("mic-btn").onclick();
+
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /not supported/i);
+    assert.equal(elements.get("type-toggle").style.display, "none");
+    assert.equal(elements.get("quick-input-row").style.display, "");
+  });
+
+  it("shows error banner and quick text input when microphone permission is denied", async function () {
+    function FakeRec() {}
+    const denied = Object.assign(new Error("Permission denied"), { name: "NotAllowedError" });
+    const { elements } = bootApp({
+      window: { SpeechRecognition: FakeRec },
+      navigator: {
+        mediaDevices: { getUserMedia: () => Promise.reject(denied) }
+      }
+    });
+
+    elements.get("mic-btn").onclick();
+    await new Promise(r => setTimeout(r, 10));
+
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /permission was denied/i);
+    assert.equal(elements.get("quick-input-row").style.display, "");
+  });
+
+  it("handles SpeechRecognition network error and resets mic UI", async function () {
+    let recInstance = null;
+    function FakeRec() {
+      recInstance = this;
+      this.start = () => {};
+      this.stop = () => {};
+    }
+    const { elements } = bootApp({
+      window: { SpeechRecognition: FakeRec },
+      navigator: {
+        mediaDevices: { getUserMedia: () => Promise.resolve({ getTracks: () => [] }) }
+      }
+    });
+
+    elements.get("mic-btn").onclick();
+    await new Promise(r => setTimeout(r, 10));
+    assert.ok(recInstance, "SpeechRecognition should be instantiated");
+    assert.equal(elements.get("mic-btn").className, "mic-btn recording");
+
+    recInstance.onerror({ error: "network" });
+    assert.equal(elements.get("mic-btn").className, "mic-btn idle");
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /network/i);
+    assert.equal(elements.get("quick-input-row").style.display, "");
+  });
+
+  it("recovers cleanly when SpeechSynthesis throws or triggers onerror", async function () {
+    let lastUtter = null;
+    function FakeUtterance(text) { this.text = text; }
+    const { elements } = bootApp({
+      window: {
+        SpeechSynthesisUtterance: FakeUtterance,
+        speechSynthesis: {
+          cancel() {},
+          getVoices() { return []; },
+          speak(u) {
+            lastUtter = u;
+            if (typeof u.onerror === "function") u.onerror({ error: "synthesis-failed" });
+          }
+        }
+      }
+    });
+
+    // Trigger readback via Scenario 1
+    const btn = makeEl("test-1");
+    btn.dataset = { scenario: "1" };
+    // Directly invoke quick-input to trigger processTranscript -> speak
+    elements.get("quick-input").value = "Sunita Devi, Ward 4, 7 mahina. BP 120 by 80.";
+    elements.get("quick-submit").onclick();
+    await new Promise(r => setTimeout(r, 10));
+
+    assert.ok(lastUtter, "speak should create an utterance");
+    assert.equal(elements.get("speaking-box").style.display, "none");
+  });
+
+  it("shows error banner when SMS copy fails and keeps SMS modal open", async function () {
+    const { elements } = bootApp({
+      navigator: {
+        clipboard: { writeText: () => Promise.reject(new Error("Denied")) }
+      }
+    });
+
+    elements.get("sms-modal").classList.add("open");
+    elements.get("btn-sms-copy").onclick();
+    await new Promise(r => setTimeout(r, 10));
+
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /copy sms/i);
+    assert.equal(elements.get("sms-modal").classList.contains("open"), true);
+  });
+
+  it("shows error banner when exporting CSV or FHIR with no recorded visits", function () {
+    const { elements } = bootApp();
+
+    elements.get("btn-export-csv").onclick();
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /no visits/i);
+
+    elements.get("error-close").onclick();
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), true);
+
+    elements.get("btn-export-fhir").onclick();
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.match(elements.get("error-text").textContent, /no visits/i);
+  });
+});

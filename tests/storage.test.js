@@ -227,3 +227,53 @@ describe("offline behaviour — sync lifecycle", function () {
     assert.ok(loaded.every(v => v.sync_status === "synced"));
   });
 });
+
+/* ══════════════════════════════════════════════════════════════
+   Task 6 — Error handling (quota / write failure / corruption alerts)
+   ══════════════════════════════════════════════════════════════ */
+
+describe("error handling — storage guards", function () {
+
+  it("handles write quota errors gracefully and calls onError", function () {
+    let errorMsg = null;
+    Storage.onError = (msg) => { errorMsg = msg; };
+    Storage._store = {
+      getItem() { return null; },
+      setItem() { throw new Error("QuotaExceededError"); },
+      removeItem() {}
+    };
+
+    const okVisits = Storage.saveVisits([{ name: "Test" }]);
+    const okDrafts = Storage.saveDrafts([{ name: "Test" }]);
+    const okDraft  = Storage.saveCurrentDraft({ name: "Test" });
+
+    assert.equal(okVisits, false);
+    assert.equal(okDrafts, false);
+    assert.equal(okDraft, false);
+    assert.ok(errorMsg && errorMsg.includes("Could not save"));
+    Storage.onError = null;
+  });
+
+  it("notifies user when corrupt storage is reset", function () {
+    const errors = [];
+    Storage.onError = (msg) => errors.push(msg);
+    Storage._store = createMockStorage();
+    Storage._store.setItem("ashavani_visits", "{bad");
+    Storage._store.setItem("ashavani_drafts", "[1,2");
+    Storage._store.setItem("ashavani_current_draft", "[]");
+
+    assert.deepEqual(Storage.loadVisits(), []);
+    assert.deepEqual(Storage.loadDrafts(), []);
+    assert.equal(Storage.loadCurrentDraft(), null);
+    assert.equal(errors.length, 3);
+    Storage.onError = null;
+  });
+
+  it("returns safe defaults when storage is null", function () {
+    Storage._store = null;
+    assert.deepEqual(Storage.loadVisits(), []);
+    assert.deepEqual(Storage.loadDrafts(), []);
+    assert.equal(Storage.loadCurrentDraft(), null);
+    assert.equal(Storage.saveVisits([]), false);
+  });
+});

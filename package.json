@@ -4,6 +4,6 @@
   "private": true,
   "description": "Offline-first voice field logger for ASHA/Anganwadi health workers",
   "scripts": {
-    "test": "node --test tests/parser.test.js tests/storage.test.js"
+    "test": "node --test tests/parser.test.js tests/storage.test.js tests/app.test.js"
   }
 }

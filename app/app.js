@@ -5,7 +5,7 @@
 
 /* global parseVisitTranscript, evaluateRisk, detectIntent, generateReadback,
           generatePHCSMS, getLangTexts, exportPoshanCSV, exportABDMFHIR,
-          SEED_PATIENTS */
+          SEED_PATIENTS, Storage */
 
 (function () {
   "use strict";
@@ -26,6 +26,7 @@
   var activeReviewFields = null;
   var simulateOffline = false;
   var listenTimeout = null;
+  var errorTimer = null;
 
   var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -36,72 +37,38 @@
     odinglish:"or-IN", urdish:"ur-IN", english:"en-IN"
   };
 
-  /* ── Storage helpers ───────────────────────────────────────── */
+  /* ── Friendly error banner ─────────────────────────────────── */
 
-  var VISITS_KEY = "ashavani_visits";
-  var DRAFTS_KEY = "ashavani_drafts";
-  var DRAFT_KEY  = "ashavani_current_draft";
-
-  function loadVisits() {
-    try {
-      var raw = localStorage.getItem(VISITS_KEY);
-      visits = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(visits)) { visits = []; localStorage.removeItem(VISITS_KEY); }
-    } catch (e) {
-      console.warn("Corrupt visits storage, starting clean.", e);
-      visits = [];
-      localStorage.removeItem(VISITS_KEY);
-    }
+  function showError(msg) {
+    var banner = document.getElementById("error-banner");
+    var txt = document.getElementById("error-text");
+    if (!banner || !txt) return;
+    txt.textContent = msg;
+    banner.classList.remove("hidden");
+    if (errorTimer) clearTimeout(errorTimer);
+    errorTimer = setTimeout(clearError, 7000);
   }
 
-  function saveVisits() {
-    localStorage.setItem(VISITS_KEY, JSON.stringify(visits));
+  function clearError() {
+    var banner = document.getElementById("error-banner");
+    if (banner) banner.classList.add("hidden");
+    if (errorTimer) { clearTimeout(errorTimer); errorTimer = null; }
   }
 
-  function addVisit(visit) {
-    visit.id = Date.now();
-    visit.timestamp = new Date().toISOString();
-    visit.sync_status = isEffectivelyOnline() ? "synced" : "offline_pending";
-    visit.phc_sms_sent = false;
-    visit.gov_app_entered = false;
-    visits.push(visit);
-    saveVisits();
-    return visit.id;
-  }
+  /* ── Storage helpers (backed by Storage module) ────────────── */
 
-  function loadDrafts() {
-    try {
-      var raw = localStorage.getItem(DRAFTS_KEY);
-      drafts = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(drafts)) { drafts = []; localStorage.removeItem(DRAFTS_KEY); }
-    } catch (e) {
-      console.warn("Corrupt drafts storage, starting clean.", e);
-      drafts = [];
-      localStorage.removeItem(DRAFTS_KEY);
-    }
-  }
+  Storage.onError = function (msg) { showError(msg); };
 
-  function saveDrafts() { localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts)); }
+  function loadVisits() { visits = Storage.loadVisits(); }
+  function saveVisits() { return Storage.saveVisits(visits); }
+  function addVisit(visit) { return Storage.addVisit(visits, visit, isEffectivelyOnline()); }
 
-  function loadCurrentDraft() {
-    try {
-      var raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) { draft = JSON.parse(raw); return draft; }
-    } catch (e) {
-      localStorage.removeItem(DRAFT_KEY);
-    }
-    return null;
-  }
+  function loadDrafts() { drafts = Storage.loadDrafts(); }
+  function saveDrafts() { return Storage.saveDrafts(drafts); }
 
-  function saveCurrentDraft(fields) {
-    draft = fields;
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(fields));
-  }
-
-  function clearCurrentDraft() {
-    draft = null;
-    localStorage.removeItem(DRAFT_KEY);
-  }
+  function loadCurrentDraft() { draft = Storage.loadCurrentDraft(); return draft; }
+  function saveCurrentDraft(fields) { draft = fields; return Storage.saveCurrentDraft(fields); }
+  function clearCurrentDraft() { draft = null; Storage.clearCurrentDraft(); }
 
   /* ── Online helpers ────────────────────────────────────────── */
 
@@ -218,9 +185,20 @@
       (v.bp_systolic||"?") + "/" + (v.bp_diastolic||"?") + " | " + ((v.symptoms||[]).join(", ")||"None") +
       " | " + ((v.actions||[]).join(", ")||"None") + " | Next: " + (v.next_visit||"TBD") +
       (v.high_risk_flag ? " | ⚠️ " + v.alert_reason : "");
-    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function(){});
-    var btn = document.querySelector('.btn-copy[data-id="' + id + '"]');
-    if (btn) { btn.textContent = "✓ Copied"; setTimeout(function(){ btn.textContent = "📋 Copy"; }, 1500); }
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      showError("Copy not supported on this browser. Please select text manually.");
+      return;
+    }
+    try {
+      navigator.clipboard.writeText(text).then(function() {
+        var btn = document.querySelector('.btn-copy[data-id="' + id + '"]');
+        if (btn) { btn.textContent = "✓ Copied"; setTimeout(function(){ btn.textContent = "📋 Copy"; }, 1500); }
+      }).catch(function() {
+        showError("Could not copy visit text. Please check browser permissions.");
+      });
+    } catch (clipErr) {
+      showError("Could not copy visit text. Please select text manually.");
+    }
   }
 
   function toggleGovApp(id, checked) {
@@ -238,42 +216,70 @@
 
   function startListening() {
     if (!SpeechRecognition) {
+      showError("Voice recognition is not supported in this browser. Type your visit note below.");
+      showQuickInput();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError("Microphone access is unavailable here. Please type your visit note below.");
       showQuickInput();
       return;
     }
     clearNoise();
+    clearError();
 
-    navigator.mediaDevices.getUserMedia({
-      audio: { noiseSuppression:true, echoCancellation:true, autoGainControl:true }
+    Promise.resolve().then(function() {
+      return navigator.mediaDevices.getUserMedia({
+        audio: { noiseSuppression:true, echoCancellation:true, autoGainControl:true }
+      });
     }).then(function(stream) {
       mediaStream = stream;
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.8;
-      audioCtx.createMediaStreamSource(stream).connect(analyser);
-      animateWaveform();
+      try {
+        var AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) {
+          audioCtx = new AudioCtor();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.8;
+          audioCtx.createMediaStreamSource(stream).connect(analyser);
+          animateWaveform();
+        }
+      } catch (audioErr) {
+        console.warn("Waveform audio context error:", audioErr);
+      }
 
-      recognition = new SpeechRecognition();
-      recognition.lang = LANG_MAP[language] || "hi-IN";
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.maxAlternatives = 3;
+      try {
+        recognition = new SpeechRecognition();
+        recognition.lang = LANG_MAP[language] || "hi-IN";
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 3;
+      } catch (recErr) {
+        stopMedia();
+        showError("Could not initialize speech recognition. Please type your visit note.");
+        showQuickInput();
+        return;
+      }
 
       var finalText = "";
       var bestConf = 0;
 
       recognition.onresult = function(e) {
-        var interim = "";
-        for (var i = e.resultIndex; i < e.results.length; i++) {
-          var r = e.results[i];
-          if (r.isFinal) { finalText += r[0].transcript + " "; bestConf = Math.max(bestConf, r[0].confidence); }
-          else { interim += r[0].transcript; }
+        try {
+          var interim = "";
+          for (var i = e.resultIndex; i < e.results.length; i++) {
+            var r = e.results[i];
+            if (r.isFinal) { finalText += r[0].transcript + " "; bestConf = Math.max(bestConf, r[0].confidence || 0); }
+            else { interim += r[0].transcript; }
+          }
+          showTranscript(finalText.trim(), interim);
+        } catch (resErr) {
+          console.warn("Speech result error:", resErr);
         }
-        showTranscript(finalText.trim(), interim);
       };
 
       recognition.onend = function() {
+        if (listenTimeout) { clearTimeout(listenTimeout); listenTimeout = null; }
         isListening = false;
         updateMicUI();
         stopMedia();
@@ -281,34 +287,74 @@
       };
 
       recognition.onerror = function(ev) {
-        console.warn("SpeechRecognition error:", ev.error);
-        if (ev.error === "not-allowed") showQuickInput();
+        if (listenTimeout) { clearTimeout(listenTimeout); listenTimeout = null; }
+        console.warn("SpeechRecognition error:", ev && ev.error);
+        isListening = false;
+        updateMicUI();
+        stopMedia();
+        var errCode = ev && ev.error ? ev.error : "unknown";
+        if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+          showError("Microphone permission denied. Please allow mic access or type below.");
+          showQuickInput();
+        } else if (errCode === "audio-capture") {
+          showError("No microphone found. Please check your device or type below.");
+          showQuickInput();
+        } else if (errCode === "network") {
+          showError("Speech recognition needs network on this device. Please type your note below.");
+          showQuickInput();
+        } else if (errCode === "no-speech") {
+          showError("No speech detected. Tap the mic and speak clearly, or type below.");
+        } else if (errCode !== "aborted") {
+          showError("Voice capture stopped (" + errCode + "). You can try again or type below.");
+        }
       };
 
-      recognition.start();
-      isListening = true;
-      updateMicUI();
-
-      listenTimeout = setTimeout(function(){ stopListening(); }, 30000);
+      try {
+        recognition.start();
+        isListening = true;
+        updateMicUI();
+        listenTimeout = setTimeout(function(){ stopListening(); }, 30000);
+      } catch (startErr) {
+        if (listenTimeout) { clearTimeout(listenTimeout); listenTimeout = null; }
+        isListening = false;
+        updateMicUI();
+        stopMedia();
+        showError("Could not start listening. Please try again or type below.");
+        showQuickInput();
+      }
 
     }).catch(function(err) {
       console.error("Mic error:", err);
+      if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+        showError("Microphone permission was denied. Please enable it in browser settings or type below.");
+      } else if (err && err.name === "NotFoundError") {
+        showError("No microphone detected on this device. Please type your visit note below.");
+      } else {
+        showError("Could not access microphone. Please type your visit note below.");
+      }
       showQuickInput();
     });
   }
 
   function stopListening() {
     if (listenTimeout) { clearTimeout(listenTimeout); listenTimeout = null; }
-    if (recognition) { try { recognition.stop(); } catch(e){} }
+    if (recognition) { try { recognition.stop(); } catch(e){ /* ignore */ } }
     isListening = false;
     updateMicUI();
     stopMedia();
   }
 
   function stopMedia() {
-    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
-    if (mediaStream) { mediaStream.getTracks().forEach(function(t){ t.stop(); }); mediaStream = null; }
-    if (audioCtx && audioCtx.state !== "closed") { try { audioCtx.close(); } catch(e){} audioCtx = null; }
+    if (animFrame) { try { cancelAnimationFrame(animFrame); } catch(e){} animFrame = null; }
+    if (mediaStream) {
+      try { mediaStream.getTracks().forEach(function(t){ try { t.stop(); } catch(e){} }); } catch(e){}
+      mediaStream = null;
+    }
+    if (audioCtx && audioCtx.state !== "closed") {
+      try { audioCtx.close(); } catch(e){}
+      audioCtx = null;
+    }
+    analyser = null;
     resetWaveform();
   }
 
@@ -341,16 +387,20 @@
 
   function animateWaveform() {
     if (!analyser) return;
-    var data = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(data);
-    var bars = document.querySelectorAll("#waveform .bar");
-    var step = Math.floor(data.length / 32);
-    for (var i = 0; i < 32; i++) {
-      var val = data[i * step] || 0;
-      bars[i].style.height = Math.max(4, (val / 255) * 64) + "px";
-      bars[i].style.opacity = 0.4 + (val / 255) * 0.6;
+    try {
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      var bars = document.querySelectorAll("#waveform .bar");
+      var step = Math.max(1, Math.floor(data.length / 32));
+      for (var i = 0; i < Math.min(32, bars.length); i++) {
+        var val = data[i * step] || 0;
+        bars[i].style.height = Math.max(4, (val / 255) * 64) + "px";
+        bars[i].style.opacity = 0.4 + (val / 255) * 0.6;
+      }
+      animFrame = requestAnimationFrame(animateWaveform);
+    } catch (e) {
+      resetWaveform();
     }
-    animFrame = requestAnimationFrame(animateWaveform);
   }
 
   function resetWaveform() {
@@ -376,89 +426,118 @@
 
   function speak(text) {
     return new Promise(function(resolve) {
-      if (!("speechSynthesis" in window)) { resolve(); return; }
-      window.speechSynthesis.cancel();
+      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+        resolve();
+        return;
+      }
       var box = document.getElementById("speaking-box");
       var txt = document.getElementById("speaking-text");
-      box.style.display = ""; txt.textContent = text;
+      var done = false;
+      var speakTimer = null;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+        if (box) box.style.display = "none";
+        resolve();
+      }
+      try {
+        window.speechSynthesis.cancel();
+        if (box && txt) { box.style.display = ""; txt.textContent = text; }
 
-      var utter = new SpeechSynthesisUtterance(text);
-      utter.lang = LANG_MAP[language] || "hi-IN";
-      utter.rate = 0.9;
-      var voices = window.speechSynthesis.getVoices();
-      var v = voices.find(function(v2){ return v2.lang === utter.lang; }) ||
-              voices.find(function(v2){ return v2.lang.startsWith(utter.lang.split("-")[0]); }) ||
-              voices.find(function(v2){ return v2.lang.startsWith("en"); });
-      if (v) utter.voice = v;
+        var utter = new SpeechSynthesisUtterance(text);
+        utter.lang = LANG_MAP[language] || "hi-IN";
+        utter.rate = 0.9;
+        var voices = [];
+        try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
+        var v = voices.find(function(v2){ return v2.lang === utter.lang; }) ||
+                voices.find(function(v2){ return v2.lang.startsWith(utter.lang.split("-")[0]); }) ||
+                voices.find(function(v2){ return v2.lang.startsWith("en"); });
+        if (v) utter.voice = v;
 
-      utter.onend = function() { box.style.display = "none"; resolve(); };
-      utter.onerror = function() { box.style.display = "none"; resolve(); };
-      window.speechSynthesis.speak(utter);
+        utter.onend = finish;
+        utter.onerror = function(ev) {
+          if (ev && ev.error && ev.error !== "canceled" && ev.error !== "interrupted") {
+            console.warn("Speech synthesis error:", ev.error);
+          }
+          finish();
+        };
+        speakTimer = setTimeout(finish, 12000);
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn("Speech synthesis failed:", err);
+        finish();
+      }
     });
   }
 
   /* ── Process transcript ────────────────────────────────────── */
 
   function processTranscript(text, confidence) {
-    /* intent on existing review */
-    if (activeReviewFields) {
-      var intent = detectIntent(text);
-      if (intent) {
-        if (intent.type === "CONFIRM") { confirmReview(); return; }
-        if (intent.type === "EDIT_FIELD" && intent.field === "bp" && intent.value) {
-          activeReviewFields.bp_systolic = intent.value.systolic;
-          activeReviewFields.bp_diastolic = intent.value.diastolic;
-          var risk = evaluateRisk(activeReviewFields);
-          activeReviewFields.high_risk_flag = risk.high_risk_flag;
-          activeReviewFields.alert_reason = risk.alert_reason;
-          showReview(activeReviewFields);
-          var t = getLangTexts(language);
-          speak(t.bpUpdate(intent.value.systolic, intent.value.diastolic));
-          return;
+    try {
+      /* intent on existing review */
+      if (activeReviewFields) {
+        var intent = detectIntent(text);
+        if (intent) {
+          if (intent.type === "CONFIRM") { confirmReview(); return; }
+          if (intent.type === "EDIT_FIELD" && intent.field === "bp" && intent.value) {
+            activeReviewFields.bp_systolic = intent.value.systolic;
+            activeReviewFields.bp_diastolic = intent.value.diastolic;
+            var risk = evaluateRisk(activeReviewFields);
+            activeReviewFields.high_risk_flag = risk.high_risk_flag;
+            activeReviewFields.alert_reason = risk.alert_reason;
+            showReview(activeReviewFields);
+            var t = getLangTexts(language);
+            speak(t.bpUpdate(intent.value.systolic, intent.value.diastolic));
+            return;
+          }
+          if (intent.type === "REJECT") { return; /* keep review open */ }
+          if (intent.type === "DAILY_SUMMARY") { openSummary(); return; }
+          if (intent.type === "PHC_SMS") { openSmS(activeReviewFields); return; }
         }
-        if (intent.type === "REJECT") { return; /* keep review open */ }
-        if (intent.type === "DAILY_SUMMARY") { openSummary(); return; }
-        if (intent.type === "PHC_SMS") { openSmS(activeReviewFields); return; }
       }
-    }
 
-    /* daily summary */
-    var intent2 = detectIntent(text);
-    if (intent2 && intent2.type === "DAILY_SUMMARY") { openSummary(); return; }
+      /* daily summary */
+      var intent2 = detectIntent(text);
+      if (intent2 && intent2.type === "DAILY_SUMMARY") { openSummary(); return; }
 
-    /* noise check */
-    if (confidence < 0.70 && confidence > 0) {
-      showNoise();
-      failedAttempts++;
-      var t2 = getLangTexts(language);
-      speak(t2.noiseWarn);
-      if (failedAttempts >= 2) {
-        failedAttempts = 0;
-        var partial = parseVisitTranscript(text, language);
-        openManualEntry(partial.fields);
+      /* noise check */
+      if (confidence < 0.70 && confidence > 0) {
+        showNoise();
+        failedAttempts++;
+        var t2 = getLangTexts(language);
+        speak(t2.noiseWarn);
+        if (failedAttempts >= 2) {
+          failedAttempts = 0;
+          var partial = parseVisitTranscript(text, language);
+          openManualEntry(partial.fields);
+        }
+        return;
       }
-      return;
+
+      /* parse */
+      var parsed = parseVisitTranscript(text, language);
+      var fields = parsed.fields;
+      var risk2 = evaluateRisk(fields);
+      fields.high_risk_flag = risk2.high_risk_flag;
+      fields.alert_reason = risk2.alert_reason;
+      fields.language_mode = language;
+
+      if (parsed.missing.length > 0 && parsed.confidence < 0.3) {
+        failedAttempts++;
+        if (failedAttempts >= 2) { failedAttempts = 0; openManualEntry(fields); }
+        return;
+      }
+
+      failedAttempts = 0;
+      saveCurrentDraft(fields);
+      showReview(fields);
+      var rb = generateReadback(fields, language);
+      speak(rb);
+    } catch (err) {
+      console.error("Transcript processing error:", err);
+      showError("Could not process note. Please try manual entry.");
     }
-
-    /* parse */
-    var parsed = parseVisitTranscript(text, language);
-    var fields = parsed.fields;
-    var risk2 = evaluateRisk(fields);
-    fields.high_risk_flag = risk2.high_risk_flag;
-    fields.alert_reason = risk2.alert_reason;
-    fields.language_mode = language;
-
-    if (parsed.missing.length > 0 && parsed.confidence < 0.3) {
-      failedAttempts++;
-      if (failedAttempts >= 2) { failedAttempts = 0; openManualEntry(fields); }
-      return;
-    }
-
-    failedAttempts = 0;
-    saveCurrentDraft(fields);
-    showReview(fields);
-    var rb = generateReadback(fields, language);
-    speak(rb);
   }
 
   /* ── Review sheet ──────────────────────────────────────────── */
@@ -605,19 +684,37 @@
   }
 
   function smsOpen() {
-    var body = encodeURIComponent(generatePHCSMS(smsFields));
-    window.open("sms:?body=" + body, "_blank");
+    try {
+      var body = encodeURIComponent(generatePHCSMS(smsFields || {}));
+      var win = window.open("sms:?body=" + body, "_blank");
+      if (!win) {
+        showError("Could not open SMS app automatically. Use Copy & Mark Sent instead.");
+      }
+    } catch (e) {
+      showError("Could not launch SMS app on this browser. Please copy the SMS text instead.");
+    }
   }
 
   function smsCopy() {
-    var text = generatePHCSMS(smsFields);
-    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function(){});
-    /* mark sent on the visit */
-    if (smsFields && smsFields.id) {
-      var v = visits.find(function(x){ return x.id === smsFields.id; });
-      if (v) { v.phc_sms_sent = true; saveVisits(); renderVisits(); }
+    var text = generatePHCSMS(smsFields || {});
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      showError("Copy not supported on this browser. Please copy from the preview box.");
+      return;
     }
-    closeSmS();
+    try {
+      navigator.clipboard.writeText(text).then(function() {
+        /* mark sent on the visit */
+        if (smsFields && smsFields.id) {
+          var v = visits.find(function(x){ return x.id === smsFields.id; });
+          if (v) { v.phc_sms_sent = true; saveVisits(); renderVisits(); }
+        }
+        closeSmS();
+      }).catch(function() {
+        showError("Could not copy SMS automatically. Please copy from the preview box.");
+      });
+    } catch (e) {
+      showError("Could not copy SMS automatically. Please copy from the preview box.");
+    }
   }
 
   /* ── Noise banner ──────────────────────────────────────────── */
@@ -746,8 +843,12 @@
 
     /* Preload voices */
     if ("speechSynthesis" in window) {
-      window.speechSynthesis.getVoices();
-      window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+      try {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = function() {
+          try { window.speechSynthesis.getVoices(); } catch (e) { /* ignore */ }
+        };
+      } catch (e) { /* ignore */ }
     }
 
     /* Online / offline listeners */
@@ -766,6 +867,7 @@
     };
 
     document.getElementById("noise-close").onclick = clearNoise;
+    document.getElementById("error-close").onclick = clearError;
 
     document.getElementById("type-toggle").onclick = showQuickInput;
     document.getElementById("quick-submit").onclick = submitQuickInput;
@@ -786,8 +888,16 @@
     /* Summary */
     document.getElementById("btn-close-summary").onclick = closeSummary;
     document.getElementById("summary-overlay").onclick = closeSummary;
-    document.getElementById("btn-export-csv").onclick = function() { exportPoshanCSV(visits); };
-    document.getElementById("btn-export-fhir").onclick = function() { exportABDMFHIR(visits); };
+    document.getElementById("btn-export-csv").onclick = function() {
+      if (!visits.length) { showError("No visits recorded yet to export."); return; }
+      var res = exportPoshanCSV(visits);
+      if (res && !res.ok) showError("Could not download CSV file: " + res.error);
+    };
+    document.getElementById("btn-export-fhir").onclick = function() {
+      if (!visits.length) { showError("No visits recorded yet to export."); return; }
+      var res = exportABDMFHIR(visits);
+      if (res && !res.ok) showError("Could not download FHIR JSON file: " + res.error);
+    };
 
     /* Manual entry */
     document.getElementById("manual-close").onclick = closeManualEntry;

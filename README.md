@@ -74,8 +74,9 @@ app/
 └── manifest.json   PWA manifest
 
 tests/
-├── parser.test.js  Parser & clinical risk unit tests
-└── storage.test.js Draft persistence, corruption & offline sync tests
+├── parser.test.js  Parser, clinical risk & export unit tests
+├── storage.test.js Draft persistence, corruption, quota & offline sync tests
+└── app.test.js     SpeechRecognition, TTS, clipboard & UI error-handling tests
 
 nginx/
 └── default.conf    Nginx config
@@ -140,6 +141,15 @@ cp .env.example .env
 2. **Offline load:** Open browser DevTools → **Network** → switch throttling to **Offline**, then reload the page. The app loads cleanly from the Service Worker cache.
 3. **Offline visit capture:** While offline (or with **Settings → Simulate Offline** checked), run Test Scenario 1 or enter a visit and confirm (**"Haan — Save"**). The saved card displays `⏳ Waiting to sync (Demo)`.
 4. **Sync when back online:** Switch DevTools Network back to **Online** (or uncheck **Simulate Offline**). Pending visits automatically transition to `✓ Synced (Demo)` and persist across reload.
+
+---
+
+## Error Handling & Fallbacks
+
+- **Accessible Error Banner (`#error-banner`):** Fixed top alert banner (`role="alert"`) with a `48px` dismiss button (`#error-close`) visible over drawers and modals.
+- **Voice & Mic Fallbacks:** Unsupported browsers, denied microphone permissions (`NotAllowedError`), missing mic hardware, or `SpeechRecognition` errors show a clear banner message and open the typed quick-input bar (`#quick-input-row`).
+- **Storage Guards:** `app/storage.js` catches corrupted JSON and `QuotaExceededError` failures, resets unreadable keys safely, and triggers `Storage.onError` → `showError(...)`.
+- **TTS, Clipboard & Exports:** `speak()` recovers cleanly via error/timeout cleanup; clipboard rejections keep the SMS preview modal open for manual copying; CSV/FHIR exports return `{ ok, error }` and report failures to the user.
 
 ---
 

@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────────
-   AshaVani – Storage module  (localStorage with corruption guard)
+   AshaVani – Storage module  (localStorage with corruption & quota guards)
    Extracted so it can be tested from Node with a mock localStorage.
    ─────────────────────────────────────────────────────────────── */
 
@@ -7,13 +7,40 @@ var VISITS_KEY = "ashavani_visits";
 var DRAFTS_KEY = "ashavani_drafts";
 var DRAFT_KEY  = "ashavani_current_draft";
 
-/* ── Detect storage backend ──────────────────────────────────── */
+/* ── Detect storage backend safely ───────────────────────────── */
 
 function getStore() {
   /* In Node tests a mock is injected via Storage._store */
-  if (typeof localStorage !== "undefined") return localStorage;
   if (typeof Storage !== "undefined" && Storage._store) return Storage._store;
+  try {
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch (e) {
+    notifyError("Phone storage is blocked by browser settings.");
+  }
   return null;
+}
+
+function notifyError(msg, code) {
+  if (typeof Storage !== "undefined") {
+    Storage.lastError = code || msg;
+    if (typeof Storage.onError === "function") {
+      try { Storage.onError(msg, code); } catch (e) { /* ignore callback error */ }
+    }
+  }
+}
+
+function safeRemove(store, key) {
+  try { store.removeItem(key); } catch (e) { /* ignore cleanup failure */ }
+}
+
+function safeSet(store, key, value) {
+  try {
+    store.setItem(key, value);
+    return true;
+  } catch (e) {
+    notifyError("Could not save data to phone storage. Please export visits or free space.", "write_failed");
+    return false;
+  }
 }
 
 /* ── Visits ──────────────────────────────────────────────────── */
@@ -24,17 +51,23 @@ function loadVisits() {
   try {
     var raw = store.getItem(VISITS_KEY);
     var arr = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(arr)) { store.removeItem(VISITS_KEY); return []; }
+    if (!Array.isArray(arr)) {
+      safeRemove(store, VISITS_KEY);
+      notifyError("Saved visits data was unreadable and has been reset.", "corrupt");
+      return [];
+    }
     return arr;
   } catch (e) {
-    store.removeItem(VISITS_KEY);
+    safeRemove(store, VISITS_KEY);
+    notifyError("Saved visits data was unreadable and has been reset.", "corrupt");
     return [];
   }
 }
 
 function saveVisits(visits) {
   var store = getStore();
-  if (store) store.setItem(VISITS_KEY, JSON.stringify(visits));
+  if (!store) return false;
+  return safeSet(store, VISITS_KEY, JSON.stringify(visits));
 }
 
 function addVisit(visits, visit, online) {
@@ -56,17 +89,23 @@ function loadDrafts() {
   try {
     var raw = store.getItem(DRAFTS_KEY);
     var arr = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(arr)) { store.removeItem(DRAFTS_KEY); return []; }
+    if (!Array.isArray(arr)) {
+      safeRemove(store, DRAFTS_KEY);
+      notifyError("Saved drafts data was unreadable and has been reset.", "corrupt");
+      return [];
+    }
     return arr;
   } catch (e) {
-    store.removeItem(DRAFTS_KEY);
+    safeRemove(store, DRAFTS_KEY);
+    notifyError("Saved drafts data was unreadable and has been reset.", "corrupt");
     return [];
   }
 }
 
 function saveDrafts(drafts) {
   var store = getStore();
-  if (store) store.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  if (!store) return false;
+  return safeSet(store, DRAFTS_KEY, JSON.stringify(drafts));
 }
 
 function deleteDraft(drafts, idx) {
@@ -82,21 +121,30 @@ function loadCurrentDraft() {
   if (!store) return null;
   try {
     var raw = store.getItem(DRAFT_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      safeRemove(store, DRAFT_KEY);
+      notifyError("Saved draft was unreadable and has been cleared.", "corrupt");
+      return null;
+    }
+    return parsed;
   } catch (e) {
-    store.removeItem(DRAFT_KEY);
+    safeRemove(store, DRAFT_KEY);
+    notifyError("Saved draft was unreadable and has been cleared.", "corrupt");
     return null;
   }
 }
 
 function saveCurrentDraft(fields) {
   var store = getStore();
-  if (store) store.setItem(DRAFT_KEY, JSON.stringify(fields));
+  if (!store) return false;
+  return safeSet(store, DRAFT_KEY, JSON.stringify(fields));
 }
 
 function clearCurrentDraft() {
   var store = getStore();
-  if (store) store.removeItem(DRAFT_KEY);
+  if (store) safeRemove(store, DRAFT_KEY);
 }
 
 /* ── Offline sync ────────────────────────────────────────────── */
@@ -131,6 +179,8 @@ var Storage = {
   clearCurrentDraft: clearCurrentDraft,
   syncOffline: syncOffline,
   getOfflinePending: getOfflinePending,
+  lastError: null,
+  onError: null,
   _store: null   /* inject mock in tests */
 };
 

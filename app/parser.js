@@ -627,50 +627,58 @@ function escapeCSV(val) {
 }
 
 function exportPoshanCSV(visits) {
-  var hdr = ["ID","Name","Ward","Gestation (Months)","BP Systolic","BP Diastolic",
-    "Symptoms","Actions Taken","Next Visit","High Risk","Alert Reason",
-    "PHC SMS Sent (Demo)","Gov App Entered (Demo)","Language","Timestamp"];
-  var rows = visits.map(function(v){
-    return [v.id, v.name, v.ward, v.gestation_months, v.bp_systolic, v.bp_diastolic,
-      (v.symptoms||[]).join("; "), (v.actions||[]).join("; "), v.next_visit,
-      v.high_risk_flag?"YES":"NO", v.alert_reason,
-      v.phc_sms_sent?"YES":"NO", v.gov_app_entered?"YES":"NO",
-      v.language_mode, v.timestamp].map(escapeCSV).join(",");
-  });
-  var csv = "\uFEFF" + hdr.map(escapeCSV).join(",") + "\r\n" + rows.join("\r\n");
-  download(csv, "ashavani_poshan_tracker_" + todayISO() + ".csv", "text/csv;charset=utf-8;");
+  try {
+    var hdr = ["ID","Name","Ward","Gestation (Months)","BP Systolic","BP Diastolic",
+      "Symptoms","Actions Taken","Next Visit","High Risk","Alert Reason",
+      "PHC SMS Sent (Demo)","Gov App Entered (Demo)","Language","Timestamp"];
+    var rows = (visits || []).map(function(v){
+      return [v.id, v.name, v.ward, v.gestation_months, v.bp_systolic, v.bp_diastolic,
+        (v.symptoms||[]).join("; "), (v.actions||[]).join("; "), v.next_visit,
+        v.high_risk_flag?"YES":"NO", v.alert_reason,
+        v.phc_sms_sent?"YES":"NO", v.gov_app_entered?"YES":"NO",
+        v.language_mode, v.timestamp].map(escapeCSV).join(",");
+    });
+    var csv = "\uFEFF" + hdr.map(escapeCSV).join(",") + "\r\n" + rows.join("\r\n");
+    return download(csv, "ashavani_poshan_tracker_" + todayISO() + ".csv", "text/csv;charset=utf-8;");
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : "CSV export failed" };
+  }
 }
 
 /* ── FHIR JSON bundle exporter ──────────────────────────────── */
 
 function exportABDMFHIR(visits) {
-  var bundle = {
-    resourceType:"Bundle", type:"collection",
-    timestamp: new Date().toISOString(),
-    meta:{ profile:["https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"] },
-    entry: visits.map(function(v,idx){
-      return {
-        fullUrl:"urn:uuid:visit-"+(v.id||idx),
-        resource:{
-          resourceType:"Observation", id:"visit-"+(v.id||idx), status:"final",
-          category:[{coding:[{system:"http://terminology.hl7.org/CodeSystem/observation-category",code:"vital-signs",display:"Vital Signs"}]}],
-          code:{coding:[{system:"http://loinc.org",code:"85354-9",display:"Blood pressure panel"}],text:"ANC Visit Record"},
-          subject:{display:v.name||"Unknown"},
-          effectiveDateTime:v.timestamp,
-          component:[
-            {code:{coding:[{system:"http://loinc.org",code:"8480-6",display:"Systolic blood pressure"}]},valueQuantity:{value:v.bp_systolic,unit:"mmHg"}},
-            {code:{coding:[{system:"http://loinc.org",code:"8462-4",display:"Diastolic blood pressure"}]},valueQuantity:{value:v.bp_diastolic,unit:"mmHg"}}
-          ],
-          note:[
-            {text:"Ward: "+(v.ward||"")},{text:"Gestation: "+(v.gestation_months||"")+" months"},
-            {text:"Symptoms: "+(v.symptoms||[]).join(", ")},{text:"Actions: "+(v.actions||[]).join(", ")},
-            {text:"Next Visit: "+(v.next_visit||"")}
-          ].concat(v.high_risk_flag?[{text:"ALERT: "+v.alert_reason}]:[])
-        }
-      };
-    })
-  };
-  download(JSON.stringify(bundle,null,2), "ashavani_abdm_fhir_"+todayISO()+".json", "application/json");
+  try {
+    var bundle = {
+      resourceType:"Bundle", type:"collection",
+      timestamp: new Date().toISOString(),
+      meta:{ profile:["https://nrces.in/ndhm/fhir/r4/StructureDefinition/DocumentBundle"] },
+      entry: (visits || []).map(function(v,idx){
+        return {
+          fullUrl:"urn:uuid:visit-"+(v.id||idx),
+          resource:{
+            resourceType:"Observation", id:"visit-"+(v.id||idx), status:"final",
+            category:[{coding:[{system:"http://terminology.hl7.org/CodeSystem/observation-category",code:"vital-signs",display:"Vital Signs"}]}],
+            code:{coding:[{system:"http://loinc.org",code:"85354-9",display:"Blood pressure panel"}],text:"ANC Visit Record"},
+            subject:{display:v.name||"Unknown"},
+            effectiveDateTime:v.timestamp,
+            component:[
+              {code:{coding:[{system:"http://loinc.org",code:"8480-6",display:"Systolic blood pressure"}]},valueQuantity:{value:v.bp_systolic,unit:"mmHg"}},
+              {code:{coding:[{system:"http://loinc.org",code:"8462-4",display:"Diastolic blood pressure"}]},valueQuantity:{value:v.bp_diastolic,unit:"mmHg"}}
+            ],
+            note:[
+              {text:"Ward: "+(v.ward||"")},{text:"Gestation: "+(v.gestation_months||"")+" months"},
+              {text:"Symptoms: "+(v.symptoms||[]).join(", ")},{text:"Actions: "+(v.actions||[]).join(", ")},
+              {text:"Next Visit: "+(v.next_visit||"")}
+            ].concat(v.high_risk_flag?[{text:"ALERT: "+v.alert_reason}]:[])
+          }
+        };
+      })
+    };
+    return download(JSON.stringify(bundle,null,2), "ashavani_abdm_fhir_"+todayISO()+".json", "application/json");
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : "FHIR export failed" };
+  }
 }
 
 /* ── Helpers ────────────────────────────────────────────────── */
@@ -678,11 +686,19 @@ function exportABDMFHIR(visits) {
 function todayISO() { return new Date().toISOString().slice(0,10); }
 
 function download(content, filename, mime) {
-  var blob = new Blob([content], {type:mime});
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a");
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  try {
+    var blob = new Blob([content], {type:mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 1000);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : "File download failed" };
+  }
 }
 
 /* ── Node.js / test export ──────────────────────────────────── */

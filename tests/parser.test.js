@@ -11,6 +11,8 @@ const {
   generateReadback,
   generatePHCSMS,
   getLangTexts,
+  exportPoshanCSV,
+  exportABDMFHIR,
   SEED_PATIENTS
 } = require("../app/parser.js");
 
@@ -313,5 +315,45 @@ describe("real-voice Tenglish (5 sentences)", function () {
     assert.ok(f.symptoms.some(s => s.includes("headache")));
     assert.equal(f.high_risk_flag, true);
     assert.ok(f.alert_reason.includes("Severely Elevated"));
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════
+   Task 6 — Export error handling
+   ══════════════════════════════════════════════════════════════ */
+
+describe("error handling — CSV & FHIR exports", function () {
+
+  it("returns { ok: false, error } instead of throwing when browser DOM/Blob is missing", function () {
+    const csvRes = exportPoshanCSV([{ name: "Sunita Devi", bp_systolic: 140, bp_diastolic: 90 }]);
+    const fhirRes = exportABDMFHIR([{ name: "Sunita Devi", bp_systolic: 140, bp_diastolic: 90 }]);
+    assert.equal(csvRes.ok, false);
+    assert.ok(typeof csvRes.error === "string" && csvRes.error.length > 0);
+    assert.equal(fhirRes.ok, false);
+    assert.ok(typeof fhirRes.error === "string" && fhirRes.error.length > 0);
+  });
+
+  it("returns { ok: true } when Blob, URL, and document are available", function () {
+    const origBlob = global.Blob;
+    const origURL = global.URL;
+    const origDoc = global.document;
+    try {
+      let clicked = false;
+      global.Blob = function (parts, opts) { this.parts = parts; this.type = opts.type; };
+      global.URL = { createObjectURL: () => "blob:mock", revokeObjectURL: () => {} };
+      global.document = {
+        createElement: () => ({ click: () => { clicked = true; } }),
+        body: { appendChild: () => {}, removeChild: () => {} }
+      };
+      const csvRes = exportPoshanCSV([{ name: "Sunita Devi", bp_systolic: 140, bp_diastolic: 90 }]);
+      const fhirRes = exportABDMFHIR([{ name: "Sunita Devi", bp_systolic: 140, bp_diastolic: 90 }]);
+      assert.equal(csvRes.ok, true);
+      assert.equal(fhirRes.ok, true);
+      assert.equal(clicked, true);
+    } finally {
+      global.Blob = origBlob;
+      global.URL = origURL;
+      global.document = origDoc;
+    }
   });
 });
