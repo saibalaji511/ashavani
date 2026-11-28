@@ -2,7 +2,7 @@
    AshaVani – Service Worker  (offline-first cache strategy)
    ─────────────────────────────────────────────────────────────── */
 
-var CACHE = "ashavani-v1";
+var CACHE = "ashavani-v2";
 var ASSETS = [
   "/",
   "/index.html",
@@ -36,18 +36,17 @@ self.addEventListener("activate", function (e) {
 });
 
 self.addEventListener("fetch", function (e) {
+  if (e.request.method !== "GET") return;
   e.respondWith(
-    caches.match(e.request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(e.request).then(function (response) {
-        /* cache same-origin GET responses */
-        if (e.request.method === "GET" && response.status === 200) {
-          var clone = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(e.request, clone); });
-        }
-        return response;
-      }).catch(function () {
-        /* offline fallback for navigation */
+    fetch(e.request).then(function (response) {
+      if (response && response.status === 200 && response.type === "basic") {
+        var clone = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put(e.request, clone); });
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(e.request).then(function (cached) {
+        if (cached) return cached;
         if (e.request.mode === "navigate") return caches.match("/index.html");
         return new Response("", { status: 503 });
       });
