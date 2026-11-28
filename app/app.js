@@ -143,7 +143,7 @@
         ? '<span class="badge badge-highrisk">High-Risk</span>'
         : '<span class="badge badge-routine">Routine</span>';
       var syncCls = v.sync_status === "synced" ? "sync-badge sync-synced" : "sync-badge sync-offline";
-      var syncLabel = v.sync_status === "synced" ? "✓ Synced" : "⏳ Offline Saved";
+      var syncLabel = v.sync_status === "synced" ? "✓ Synced (Demo)" : "⏳ Waiting to sync (Demo)";
       var smsBadge = v.phc_sms_sent ? '<span class="sms-badge">SMS Sent</span>' : '';
       var alertLine = v.alert_reason ? '<div class="alert-reason">⚠ ' + esc(v.alert_reason) + '</div>' : '';
       var sympLine = (v.symptoms && v.symptoms.length) ? '<div style="font-size:12px">' + esc(v.symptoms.join(", ")) + '</div>' : '';
@@ -802,6 +802,7 @@
     document.getElementById("sim-offline").onchange = function() {
       simulateOffline = this.checked;
       updateOnlineBadge();
+      if (isEffectivelyOnline()) syncOffline();
     };
 
     /* Test scenarios */

@@ -99,6 +99,24 @@ function clearCurrentDraft() {
   if (store) store.removeItem(DRAFT_KEY);
 }
 
+/* ── Offline sync ────────────────────────────────────────────── */
+
+function syncOffline(visits) {
+  var changed = 0;
+  for (var i = 0; i < visits.length; i++) {
+    if (visits[i].sync_status === "offline_pending") {
+      visits[i].sync_status = "synced";
+      changed++;
+    }
+  }
+  if (changed > 0) saveVisits(visits);
+  return changed;
+}
+
+function getOfflinePending(visits) {
+  return visits.filter(function(v) { return v.sync_status === "offline_pending"; });
+}
+
 /* ── Exports ─────────────────────────────────────────────────── */
 
 var Storage = {
@@ -111,6 +129,8 @@ var Storage = {
   loadCurrentDraft: loadCurrentDraft,
   saveCurrentDraft: saveCurrentDraft,
   clearCurrentDraft: clearCurrentDraft,
+  syncOffline: syncOffline,
+  getOfflinePending: getOfflinePending,
   _store: null   /* inject mock in tests */
 };
 

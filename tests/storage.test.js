@@ -151,3 +151,79 @@ describe("draft safety — visit persistence", function () {
     assert.equal(visits[0].sync_status, "offline_pending");
   });
 });
+
+/* ══════════════════════════════════════════════════════════════
+   Task 4 — Offline behaviour
+   ══════════════════════════════════════════════════════════════ */
+
+describe("offline behaviour — sync lifecycle", function () {
+
+  beforeEach(function () {
+    Storage._store = createMockStorage();
+  });
+
+  it("offline visit shows 'offline_pending' status", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "Sunita Devi", bp_systolic: 140 }, false);
+    assert.equal(visits[0].sync_status, "offline_pending");
+    assert.equal(Storage.getOfflinePending(visits).length, 1);
+  });
+
+  it("syncOffline flips all pending records to 'synced'", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "Sunita Devi" }, false);
+    Storage.addVisit(visits, { name: "Kavita Yadav" }, false);
+    Storage.addVisit(visits, { name: "Lakshmi Bai" }, true); // already synced
+
+    assert.equal(Storage.getOfflinePending(visits).length, 2);
+
+    const changed = Storage.syncOffline(visits);
+    assert.equal(changed, 2);
+    assert.equal(Storage.getOfflinePending(visits).length, 0);
+    assert.ok(visits.every(v => v.sync_status === "synced"));
+  });
+
+  it("syncOffline persists updated status to storage", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "Radha Devi" }, false);
+    Storage.syncOffline(visits);
+
+    // Simulate reload
+    const loaded = Storage.loadVisits();
+    assert.equal(loaded[0].sync_status, "synced");
+  });
+
+  it("syncOffline returns 0 when nothing is pending", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "Sunita Devi" }, true);
+    const changed = Storage.syncOffline(visits);
+    assert.equal(changed, 0);
+  });
+
+  it("offline record survives reload before sync", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "Kavita Yadav", bp_systolic: 150 }, false);
+
+    // Simulate full reload — load from storage fresh
+    const loaded = Storage.loadVisits();
+    assert.equal(loaded.length, 1);
+    assert.equal(loaded[0].name, "Kavita Yadav");
+    assert.equal(loaded[0].sync_status, "offline_pending");
+  });
+
+  it("mixed online/offline visits sync correctly", function () {
+    const visits = [];
+    Storage.addVisit(visits, { name: "A" }, true);
+    Storage.addVisit(visits, { name: "B" }, false);
+    Storage.addVisit(visits, { name: "C" }, true);
+    Storage.addVisit(visits, { name: "D" }, false);
+
+    assert.equal(Storage.getOfflinePending(visits).length, 2);
+    Storage.syncOffline(visits);
+    assert.equal(Storage.getOfflinePending(visits).length, 0);
+
+    const loaded = Storage.loadVisits();
+    assert.equal(loaded.length, 4);
+    assert.ok(loaded.every(v => v.sync_status === "synced"));
+  });
+});

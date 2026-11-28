@@ -10,7 +10,8 @@ var ASSETS = [
   "/parser.js",
   "/storage.js",
   "/app.js",
-  "/icon.svg"
+  "/icon.svg",
+  "/manifest.json"
 ];
 
 self.addEventListener("install", function (e) {

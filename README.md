@@ -67,13 +67,15 @@ app/
 ├── index.html      Single-page HTML
 ├── style.css       Mobile-first CSS (no framework)
 ├── parser.js       Mixed-language parser + risk rules
-├── app.js          Main app logic, voice flow, storage
+├── storage.js      localStorage persistence & offline sync helpers
+├── app.js          Main app logic, voice flow, UI
 ├── sw.js           Service worker (offline-first)
 ├── icon.svg        App icon
 └── manifest.json   PWA manifest
 
 tests/
-└── parser.test.js  Node 18 test runner
+├── parser.test.js  Parser & clinical risk unit tests
+└── storage.test.js Draft persistence, corruption & offline sync tests
 
 nginx/
 └── default.conf    Nginx config
@@ -129,6 +131,15 @@ cp .env.example .env
 | `VITE_BHASHINI_API_KEY` | No | BHASHINI MeitY Indic Voice key |
 
 > The app works 100% end-to-end with zero API keys.
+
+---
+
+## Offline Behaviour & Manual Verification
+
+1. **Initial cache (Service Worker):** Open `http://localhost:8080` once while online so `sw.js` caches all assets (`/`, `/index.html`, `/style.css`, `/parser.js`, `/storage.js`, `/app.js`, `/icon.svg`, `/manifest.json`).
+2. **Offline load:** Open browser DevTools → **Network** → switch throttling to **Offline**, then reload the page. The app loads cleanly from the Service Worker cache.
+3. **Offline visit capture:** While offline (or with **Settings → Simulate Offline** checked), run Test Scenario 1 or enter a visit and confirm (**"Haan — Save"**). The saved card displays `⏳ Waiting to sync (Demo)`.
+4. **Sync when back online:** Switch DevTools Network back to **Online** (or uncheck **Simulate Offline**). Pending visits automatically transition to `✓ Synced (Demo)` and persist across reload.
 
 ---
 
