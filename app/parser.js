@@ -318,14 +318,18 @@ function extractGestation(text, language) {
   if ((m = text.match(r1))) return parseInt(m[1],10);
   if ((m = text.match(r2))) return parseInt(m[1],10);
 
-  /* spoken number before gestation word */
-  var r3 = new RegExp("([\\w]+(?:\\s+[\\w]+)?)\\s*(?:"+ga+")", "i");
-  m = text.match(r3);
-  if (m) {
-    var n = parseSpokenNumber(m[1], language);
-    if (n && n >= 1 && n <= 10) return n;
+  /* spoken number before gestation word — try two-word then one-word,
+     skipping bare digits (those are caught by r1 above) */
+  var r3a = new RegExp("([a-z]+\\s+[a-z]+)\\s+(?:"+ga+")", "i");
+  var r3b = new RegExp("([a-z]+)\\s+(?:"+ga+")", "i");
+  for (var ri = 0; ri < 2; ri++) {
+    m = text.match(ri === 0 ? r3a : r3b);
+    if (m) {
+      var n = parseSpokenNumber(m[1], language);
+      if (n && n >= 1 && n <= 10) return n;
+    }
   }
-  /* e.g. "saatwan mahina" */
+  /* e.g. "saatwan mahina" — ordinal suffix */
   var r4 = /([a-z]+(?:wan|wa|waan))\s*(?:mahina|mahine|month)/i;
   m = text.match(r4);
   if (m) {

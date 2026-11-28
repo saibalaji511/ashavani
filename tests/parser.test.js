@@ -198,3 +198,120 @@ describe("name vs medical words", function () {
     assert.equal(f.bp_systolic, 120);
   });
 });
+
+/* ══════════════════════════════════════════════════════════════
+   Task 2 — Real-voice robustness (10 new sentences)
+   Covers: misspelled words, filler words, spoken numbers,
+   missing ward/month, name boundary protection
+   ══════════════════════════════════════════════════════════════ */
+
+describe("real-voice Hinglish (5 sentences)", function () {
+
+  it("H1: filler words (uh, matlab) don't break parsing", function () {
+    const f = parse("uh Sunita Devi matlab Ward 4 saatwan mahina BP 130 by 85 pair mein sujan hai iron tablets de di");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 130);
+    assert.equal(f.bp_diastolic, 85);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a.includes("iron")));
+  });
+
+  it("H2: spoken BP numbers with no comma separators", function () {
+    const f = parse("Kavita Yadav Ward 4 aath mahina BP ek sau chalis by nabbe sujan hai");
+    assert.equal(f.name, "Kavita Yadav");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 8);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("H3: missing ward — still extracts other fields", function () {
+    const f = parse("Lakshmi Bai chhah mahina BP 120 by 80 iron ki goli de di next visit shukravaar");
+    assert.equal(f.name, "Lakshmi Bai");
+    assert.equal(f.ward, null);
+    assert.equal(f.gestation_months, 6);
+    assert.equal(f.bp_systolic, 120);
+    assert.equal(f.bp_diastolic, 80);
+    assert.ok(f.actions.some(a => a.includes("iron")));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, false);
+  });
+
+  it("H4: missing month — still extracts other fields", function () {
+    const f = parse("Radha Devi Ward 4 BP 160 by 100 bukhar hai calcium goli diya");
+    assert.equal(f.name, "Radha Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, null);
+    assert.equal(f.bp_systolic, 160);
+    assert.equal(f.bp_diastolic, 100);
+    assert.ok(f.symptoms.some(s => s.includes("fever")));
+    assert.ok(f.actions.some(a => a.includes("calcium")));
+    assert.equal(f.high_risk_flag, true);
+    assert.ok(f.alert_reason.includes("Severely Elevated"));
+  });
+
+  it("H5: misspelled 'soojan' and 'paer' still match swelling", function () {
+    const f = parse("Sunita Devi Ward 4 saat mahina BP 145 by 92 paer mein soojan hai");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.bp_systolic, 145);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.equal(f.high_risk_flag, true);
+  });
+});
+
+describe("real-voice Tenglish (5 sentences)", function () {
+
+  it("T1: filler words in Telugu don't break parsing", function () {
+    const f = parse("uh Sunita Devi Ward 4 edu nelalu BP 130 by 85 kaallu vaapu undi iron ichanu", "tenglish");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 130);
+    assert.equal(f.bp_diastolic, 85);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+  });
+
+  it("T2: spoken Telugu BP numbers (nuta nalabhai by tombhai)", function () {
+    const f = parse("Kavita Yadav Ward 4 enimidi nelalu BP nuta nalabhai by tombhai kaallu vaapu undi", "tenglish");
+    assert.equal(f.name, "Kavita Yadav");
+    assert.equal(f.gestation_months, 8);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("T3: missing ward in Telugu — still extracts other fields", function () {
+    const f = parse("Lakshmi Bai aaru nelalu BP 115 by 75 iron ichanu tarvata visit sukravaram", "tenglish");
+    assert.equal(f.name, "Lakshmi Bai");
+    assert.equal(f.ward, null);
+    assert.equal(f.gestation_months, 6);
+    assert.equal(f.bp_systolic, 115);
+    assert.equal(f.bp_diastolic, 75);
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, false);
+  });
+
+  it("T4: Telugu bleeding report with misspelled 'raktam'", function () {
+    const f = parse("Radha Devi Ward 4 tommidi nelalu BP 125 by 80 raktam vasthundi", "tenglish");
+    assert.equal(f.name, "Radha Devi");
+    assert.equal(f.gestation_months, 9);
+    assert.equal(f.bp_systolic, 125);
+    assert.ok(f.symptoms.some(s => s.includes("bleeding")));
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("T5: missing month in Telugu — BP severely elevated", function () {
+    const f = parse("Sunita Devi Ward 4 BP 170 by 105 talanopu undi", "tenglish");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, null);
+    assert.equal(f.bp_systolic, 170);
+    assert.ok(f.symptoms.some(s => s.includes("headache")));
+    assert.equal(f.high_risk_flag, true);
+    assert.ok(f.alert_reason.includes("Severely Elevated"));
+  });
+});
