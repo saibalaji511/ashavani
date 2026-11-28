@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0F766E">
   <meta name="description" content="AshaVani – Offline voice field logger for ASHA/Anganwadi health workers">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,7 +33,7 @@
   <div id="noise-banner" class="noise-banner hidden" role="alert">
     <span>⚠️</span>
     <span id="noise-text">Shor zyada hai</span>
-    <button id="noise-close" aria-label="Dismiss">✕</button>
+    <button id="noise-close" aria-label="Dismiss noise warning">✕</button>
   </div>
 
   <!-- Voice stage -->
@@ -62,17 +62,17 @@
     </div>
 
     <!-- Quick text input -->
-    <button class="type-toggle" id="type-toggle">⌨️ Type instead</button>
+    <button class="type-toggle" id="type-toggle" aria-label="Type visit note instead of speaking">⌨️ Type instead</button>
     <div class="quick-input-row" id="quick-input-row" style="display:none;">
       <input type="text" id="quick-input" placeholder="Type karein…" aria-label="Type visit note">
-      <button id="quick-submit">Go</button>
+      <button id="quick-submit" aria-label="Submit typed visit note">Go</button>
     </div>
   </div>
 
   <!-- Tabs -->
-  <div class="tab-bar">
-    <button class="tab-btn active" data-tab="visits" id="tab-visits-btn">Visits</button>
-    <button class="tab-btn" data-tab="drafts" id="tab-drafts-btn">Drafts</button>
+  <div class="tab-bar" role="tablist" aria-label="Visit sections">
+    <button class="tab-btn active" data-tab="visits" id="tab-visits-btn" role="tab" aria-selected="true" aria-controls="tab-visits">Visits</button>
+    <button class="tab-btn" data-tab="drafts" id="tab-drafts-btn" role="tab" aria-selected="false" aria-controls="tab-drafts">Drafts</button>
   </div>
 
   <!-- Visits tab -->
@@ -105,34 +105,34 @@
 
   <!-- Review bottom sheet -->
   <div class="overlay" id="review-overlay"></div>
-  <div class="review-sheet" id="review-sheet" role="dialog" aria-label="Review visit">
+  <div class="review-sheet" id="review-sheet" role="dialog" aria-modal="true" aria-label="Review visit">
     <h2>Review Visit</h2>
     <div id="review-fields"></div>
     <div id="review-risk-banner"></div>
     <div class="review-actions" id="review-actions">
-      <button class="btn-reject" id="btn-reject">Nahi</button>
-      <button class="btn-confirm" id="btn-confirm">Haan — Save</button>
+      <button class="btn-reject" id="btn-reject" aria-label="Reject or edit reading">Nahi</button>
+      <button class="btn-confirm" id="btn-confirm" aria-label="Confirm and save visit">Haan — Save</button>
     </div>
-    <button class="btn-sms" id="btn-review-sms" style="display:none;width:100%;margin-top:8px;">📱 SMS to PHC Doctor</button>
+    <button class="btn-sms" id="btn-review-sms" aria-label="Open PHC doctor SMS" style="display:none;width:100%;margin-top:8px;">📱 SMS to PHC Doctor</button>
   </div>
 
   <!-- Summary drawer -->
   <div class="overlay" id="summary-overlay"></div>
-  <div class="summary-drawer" id="summary-drawer" role="dialog" aria-label="Daily summary">
+  <div class="summary-drawer" id="summary-drawer" role="dialog" aria-modal="true" aria-label="Daily summary">
     <h2 id="summary-title">Aaj Ka Summary</h2>
     <div id="summary-stats"></div>
     <div class="summary-actions">
-      <button id="btn-export-csv">📊 CSV (Demo)</button>
-      <button id="btn-export-fhir">🏥 FHIR JSON (Demo)</button>
-      <button id="btn-close-summary">Close</button>
+      <button id="btn-export-csv" aria-label="Export Poshan CSV demo">📊 CSV (Demo)</button>
+      <button id="btn-export-fhir" aria-label="Export ABDM FHIR JSON demo">🏥 FHIR JSON (Demo)</button>
+      <button id="btn-close-summary" aria-label="Close daily summary">Close</button>
     </div>
   </div>
 
   <!-- Manual entry modal -->
-  <div class="modal" id="manual-modal">
+  <div class="modal" id="manual-modal" role="dialog" aria-modal="true" aria-label="Manual visit entry">
     <div class="modal-bg" id="manual-modal-bg"></div>
     <div class="modal-body">
-      <button class="modal-close" id="manual-close" aria-label="Close">✕</button>
+      <button class="modal-close" id="manual-close" aria-label="Close manual entry">✕</button>
       <h2>Manual Entry</h2>
       <div class="form-group"><label for="m-name">Name</label><input id="m-name" type="text" placeholder="e.g. Sunita Devi"></div>
       <div class="form-row">
@@ -146,29 +146,29 @@
       <div class="form-group"><label for="m-symptoms">Symptoms</label><input id="m-symptoms" type="text" placeholder="sujan, bukhar"></div>
       <div class="form-group"><label for="m-actions">Actions</label><input id="m-actions" type="text" placeholder="iron tablets de di"></div>
       <div class="form-group"><label for="m-next">Next Visit</label><input id="m-next" type="date"></div>
-      <button class="btn-primary" id="btn-manual-save">Save</button>
+      <button class="btn-primary" id="btn-manual-save" aria-label="Save manual visit">Save</button>
     </div>
   </div>
 
   <!-- PHC SMS modal -->
-  <div class="modal" id="sms-modal">
+  <div class="modal" id="sms-modal" role="dialog" aria-modal="true" aria-label="PHC Doctor SMS">
     <div class="modal-bg" id="sms-modal-bg"></div>
     <div class="modal-body">
-      <button class="modal-close" id="sms-close" aria-label="Close">✕</button>
+      <button class="modal-close" id="sms-close" aria-label="Close SMS preview">✕</button>
       <h2>PHC Doctor SMS (Demo)</h2>
       <div class="sms-preview" id="sms-preview"></div>
       <div class="summary-actions">
-        <button id="btn-sms-open">📱 Open SMS App</button>
-        <button id="btn-sms-copy">📋 Copy &amp; Mark Sent</button>
+        <button id="btn-sms-open" aria-label="Open in SMS app">📱 Open SMS App</button>
+        <button id="btn-sms-copy" aria-label="Copy SMS and mark sent">📋 Copy &amp; Mark Sent</button>
       </div>
     </div>
   </div>
 
   <!-- Settings modal -->
-  <div class="modal" id="settings-modal">
+  <div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings">
     <div class="modal-bg" id="settings-modal-bg"></div>
     <div class="modal-body">
-      <button class="modal-close" id="settings-close" aria-label="Close">✕</button>
+      <button class="modal-close" id="settings-close" aria-label="Close settings">✕</button>
       <h2>Settings</h2>
       <h3 style="font-size:13px;color:var(--slate-600);margin-bottom:8px;">Voice Provider</h3>
       <div class="provider-card">
@@ -184,8 +184,8 @@
         <div class="status status-nokey" id="bhashini-status">Key not set (add VITE_BHASHINI_API_KEY in .env)</div>
       </div>
       <hr style="margin:14px 0;border:none;border-top:1px solid var(--slate-200);">
-      <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px;">
-        <input type="checkbox" id="sim-offline" style="width:18px;height:18px;">
+      <label class="settings-check-label" for="sim-offline">
+        <input type="checkbox" id="sim-offline" aria-label="Simulate Offline" style="width:20px;height:20px;">
         Simulate Offline
       </label>
     </div>
@@ -193,13 +193,13 @@
 
   <!-- Test scenarios bar -->
   <div class="test-bar" id="test-bar">
-    <button class="test-bar-toggle" id="test-toggle">▶ Test Scenarios</button>
+    <button class="test-bar-toggle" id="test-toggle" aria-expanded="false" aria-controls="test-buttons" aria-label="Toggle test scenarios">▶ Test Scenarios</button>
     <div class="test-buttons hidden" id="test-buttons">
-      <button class="test-btn" data-scenario="1">🔴 High-Risk Hindi</button>
-      <button class="test-btn" data-scenario="2">🔴 High-Risk Telugu</button>
-      <button class="test-btn" data-scenario="3">🟡 Noisy / Missing BP</button>
-      <button class="test-btn" data-scenario="4">🔧 Voice Correction</button>
-      <button class="test-btn" data-scenario="5">📊 Daily Summary</button>
+      <button class="test-btn" data-scenario="1" aria-label="Run test scenario 1: High-Risk Hindi">🔴 High-Risk Hindi</button>
+      <button class="test-btn" data-scenario="2" aria-label="Run test scenario 2: High-Risk Telugu">🔴 High-Risk Telugu</button>
+      <button class="test-btn" data-scenario="3" aria-label="Run test scenario 3: Noisy or Missing BP">🟡 Noisy / Missing BP</button>
+      <button class="test-btn" data-scenario="4" aria-label="Run test scenario 4: Voice Correction">🔧 Voice Correction</button>
+      <button class="test-btn" data-scenario="5" aria-label="Run test scenario 5: Daily Summary">📊 Daily Summary</button>
     </div>
   </div>
 

@@ -155,8 +155,8 @@
         '<div class="card-footer">' +
           '<div><span class="' + syncCls + '">' + syncLabel + '</span> ' + smsBadge + '</div>' +
           '<div class="card-actions">' +
-            '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" ' + (v.gov_app_entered ? "checked" : "") + '> Gov App</label>' +
-            '<button class="btn-copy" data-id="' + v.id + '">📋 Copy</button>' +
+            '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" aria-label="Mark entered in government app for ' + esc(v.name || "visit") + '" ' + (v.gov_app_entered ? "checked" : "") + '> Gov App</label>' +
+            '<button class="btn-copy" data-id="' + v.id + '" aria-label="Copy visit summary for ' + esc(v.name || "visit") + '">📋 Copy</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -179,13 +179,14 @@
       return;
     }
     list.innerHTML = drafts.map(function(d, idx) {
+      var dName = esc(d.name || "Unknown");
       return '<div class="draft-card">' +
         '<span class="badge-draft">Draft</span>' +
-        '<button class="btn-delete-draft" data-idx="' + idx + '">✕</button>' +
+        '<button class="btn-delete-draft" data-idx="' + idx + '" aria-label="Delete draft for ' + dName + '">✕</button>' +
         '<div class="details" style="margin-top:6px">' +
-          (d.name ? esc(d.name) : "Unknown") + ' • Ward ' + (d.ward||"?") + ' • BP ' + (d.bp_systolic||"?") + '/' + (d.bp_diastolic||"?") +
+          dName + ' • Ward ' + (d.ward||"?") + ' • BP ' + (d.bp_systolic||"?") + '/' + (d.bp_diastolic||"?") +
         '</div>' +
-        '<button class="btn-resume-draft" data-idx="' + idx + '">Resume & Edit</button>' +
+        '<button class="btn-resume-draft" data-idx="' + idx + '" aria-label="Resume and edit draft for ' + dName + '">Resume & Edit</button>' +
       '</div>';
     }).join("");
 
@@ -647,7 +648,11 @@
   /* ── Tabs ──────────────────────────────────────────────────── */
 
   function switchTab(name) {
-    document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.tab === name); });
+    document.querySelectorAll(".tab-btn").forEach(function(b){
+      var active = b.dataset.tab === name;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
     document.getElementById("tab-visits").classList.toggle("active", name === "visits");
     document.getElementById("tab-drafts").classList.toggle("active", name === "drafts");
     if (name === "drafts") renderDrafts();
@@ -807,7 +812,9 @@
 
     /* Test scenarios */
     document.getElementById("test-toggle").onclick = function() {
-      document.getElementById("test-buttons").classList.toggle("hidden");
+      var btns = document.getElementById("test-buttons");
+      var hidden = btns.classList.toggle("hidden");
+      this.setAttribute("aria-expanded", hidden ? "false" : "true");
     };
     document.querySelectorAll(".test-btn").forEach(function(btn) {
       btn.onclick = function() { runScenario(btn.dataset.scenario); };
