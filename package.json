@@ -1,0 +1,9 @@
+{
+  "name": "ashavani",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first voice field logger for ASHA/Anganwadi health workers",
+  "scripts": {
+    "test": "node --test tests/parser.test.js"
+  }
+}

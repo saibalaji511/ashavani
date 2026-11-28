@@ -1,0 +1,823 @@
+/* ───────────────────────────────────────────────────────────────
+   AshaVani – Main Application  (plain JS, no deps)
+   Screens, voice flow, storage (localStorage), draft persistence
+   ─────────────────────────────────────────────────────────────── */
+
+/* global parseVisitTranscript, evaluateRisk, detectIntent, generateReadback,
+          generatePHCSMS, getLangTexts, exportPoshanCSV, exportABDMFHIR,
+          SEED_PATIENTS */
+
+(function () {
+  "use strict";
+
+  /* ── State ─────────────────────────────────────────────────── */
+
+  var language = "hinglish";
+  var visits = [];              // confirmed visits (today)
+  var draft = null;             // current unsaved parsed fields
+  var drafts = [];              // saved drafts (localStorage)
+  var isListening = false;
+  var recognition = null;
+  var mediaStream = null;
+  var audioCtx = null;
+  var analyser = null;
+  var animFrame = null;
+  var failedAttempts = 0;
+  var activeReviewFields = null;
+  var simulateOffline = false;
+  var listenTimeout = null;
+
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  var LANG_MAP = {
+    hinglish:"hi-IN", tenglish:"te-IN", tanglish:"ta-IN",
+    kanglish:"kn-IN", manglish:"ml-IN", banglish:"bn-IN",
+    minglish:"mr-IN", ginglish:"gu-IN", punglish:"pa-IN",
+    odinglish:"or-IN", urdish:"ur-IN", english:"en-IN"
+  };
+
+  /* ── Storage helpers ───────────────────────────────────────── */
+
+  var VISITS_KEY = "ashavani_visits";
+  var DRAFTS_KEY = "ashavani_drafts";
+  var DRAFT_KEY  = "ashavani_current_draft";
+
+  function loadVisits() {
+    try {
+      var raw = localStorage.getItem(VISITS_KEY);
+      visits = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(visits)) { visits = []; localStorage.removeItem(VISITS_KEY); }
+    } catch (e) {
+      console.warn("Corrupt visits storage, starting clean.", e);
+      visits = [];
+      localStorage.removeItem(VISITS_KEY);
+    }
+  }
+
+  function saveVisits() {
+    localStorage.setItem(VISITS_KEY, JSON.stringify(visits));
+  }
+
+  function addVisit(visit) {
+    visit.id = Date.now();
+    visit.timestamp = new Date().toISOString();
+    visit.sync_status = isEffectivelyOnline() ? "synced" : "offline_pending";
+    visit.phc_sms_sent = false;
+    visit.gov_app_entered = false;
+    visits.push(visit);
+    saveVisits();
+    return visit.id;
+  }
+
+  function loadDrafts() {
+    try {
+      var raw = localStorage.getItem(DRAFTS_KEY);
+      drafts = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(drafts)) { drafts = []; localStorage.removeItem(DRAFTS_KEY); }
+    } catch (e) {
+      console.warn("Corrupt drafts storage, starting clean.", e);
+      drafts = [];
+      localStorage.removeItem(DRAFTS_KEY);
+    }
+  }
+
+  function saveDrafts() { localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts)); }
+
+  function loadCurrentDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) { draft = JSON.parse(raw); return draft; }
+    } catch (e) {
+      localStorage.removeItem(DRAFT_KEY);
+    }
+    return null;
+  }
+
+  function saveCurrentDraft(fields) {
+    draft = fields;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(fields));
+  }
+
+  function clearCurrentDraft() {
+    draft = null;
+    localStorage.removeItem(DRAFT_KEY);
+  }
+
+  /* ── Online helpers ────────────────────────────────────────── */
+
+  function isEffectivelyOnline() { return navigator.onLine && !simulateOffline; }
+
+  function updateOnlineBadge() {
+    var badge = document.getElementById("online-badge");
+    if (isEffectivelyOnline()) {
+      badge.className = "online-badge";
+      badge.textContent = "Online";
+    } else {
+      badge.className = "offline-badge";
+      badge.textContent = "Offline";
+    }
+  }
+
+  /* ── Render helpers ────────────────────────────────────────── */
+
+  function renderVisits() {
+    var t = getLangTexts(language);
+    var heading = document.getElementById("visits-heading");
+    var list = document.getElementById("visits-list");
+
+    /* filter to today's visits */
+    var todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    var todayISO = todayStart.toISOString();
+    var todayVisits = visits.filter(function(v){ return v.timestamp >= todayISO; });
+
+    heading.innerHTML = t.todayVisits + (todayVisits.length ? ' <span class="count">(' + todayVisits.length + ')</span>' : '');
+
+    if (todayVisits.length === 0) {
+      list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg><p>' + t.noVisits + '</p></div>';
+      return;
+    }
+
+    list.innerHTML = todayVisits.slice().reverse().map(function(v) {
+      var cls = v.high_risk_flag ? "visit-card high-risk" : "visit-card routine";
+      var badge = v.high_risk_flag
+        ? '<span class="badge badge-highrisk">High-Risk</span>'
+        : '<span class="badge badge-routine">Routine</span>';
+      var syncCls = v.sync_status === "synced" ? "sync-badge sync-synced" : "sync-badge sync-offline";
+      var syncLabel = v.sync_status === "synced" ? "✓ Synced" : "⏳ Offline Saved";
+      var smsBadge = v.phc_sms_sent ? '<span class="sms-badge">SMS Sent</span>' : '';
+      var alertLine = v.alert_reason ? '<div class="alert-reason">⚠ ' + esc(v.alert_reason) + '</div>' : '';
+      var sympLine = (v.symptoms && v.symptoms.length) ? '<div style="font-size:12px">' + esc(v.symptoms.join(", ")) + '</div>' : '';
+
+      return '<div class="' + cls + '" data-id="' + v.id + '">' +
+        '<div class="name">' + esc(v.name || "Unknown") + ' ' + badge + '</div>' +
+        '<div class="details">Ward ' + (v.ward||"?") + ' • ' + (v.gestation_months||"?") + ' months • BP ' + (v.bp_systolic||"?") + '/' + (v.bp_diastolic||"?") + '</div>' +
+        sympLine + alertLine +
+        '<div class="card-footer">' +
+          '<div><span class="' + syncCls + '">' + syncLabel + '</span> ' + smsBadge + '</div>' +
+          '<div class="card-actions">' +
+            '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" ' + (v.gov_app_entered ? "checked" : "") + '> Gov App</label>' +
+            '<button class="btn-copy" data-id="' + v.id + '">📋 Copy</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    /* event delegation for copy & gov checkbox */
+    list.querySelectorAll(".btn-copy").forEach(function(btn) {
+      btn.onclick = function() { copyVisit(parseInt(btn.dataset.id)); };
+    });
+    list.querySelectorAll(".gov-check").forEach(function(cb) {
+      cb.onchange = function() { toggleGovApp(parseInt(cb.dataset.id), cb.checked); };
+    });
+  }
+
+  function renderDrafts() {
+    loadDrafts();
+    var list = document.getElementById("drafts-list");
+    if (drafts.length === 0) {
+      list.innerHTML = '<div class="empty-state"><p>No drafts saved</p></div>';
+      return;
+    }
+    list.innerHTML = drafts.map(function(d, idx) {
+      return '<div class="draft-card">' +
+        '<span class="badge-draft">Draft</span>' +
+        '<button class="btn-delete-draft" data-idx="' + idx + '">✕</button>' +
+        '<div class="details" style="margin-top:6px">' +
+          (d.name ? esc(d.name) : "Unknown") + ' • Ward ' + (d.ward||"?") + ' • BP ' + (d.bp_systolic||"?") + '/' + (d.bp_diastolic||"?") +
+        '</div>' +
+        '<button class="btn-resume-draft" data-idx="' + idx + '">Resume & Edit</button>' +
+      '</div>';
+    }).join("");
+
+    list.querySelectorAll(".btn-delete-draft").forEach(function(btn) {
+      btn.onclick = function() { deleteDraft(parseInt(btn.dataset.idx)); };
+    });
+    list.querySelectorAll(".btn-resume-draft").forEach(function(btn) {
+      btn.onclick = function() { resumeDraft(parseInt(btn.dataset.idx)); };
+    });
+  }
+
+  function deleteDraft(idx) {
+    drafts.splice(idx, 1);
+    saveDrafts();
+    renderDrafts();
+  }
+
+  function resumeDraft(idx) {
+    var d = drafts[idx];
+    if (!d) return;
+    openManualEntry(d);
+    deleteDraft(idx);
+  }
+
+  function copyVisit(id) {
+    var v = visits.find(function(x){ return x.id === id; });
+    if (!v) return;
+    var text = (v.name||"N/A") + " | Ward " + (v.ward||"?") + " | " + (v.gestation_months||"?") + "mo | BP " +
+      (v.bp_systolic||"?") + "/" + (v.bp_diastolic||"?") + " | " + ((v.symptoms||[]).join(", ")||"None") +
+      " | " + ((v.actions||[]).join(", ")||"None") + " | Next: " + (v.next_visit||"TBD") +
+      (v.high_risk_flag ? " | ⚠️ " + v.alert_reason : "");
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function(){});
+    var btn = document.querySelector('.btn-copy[data-id="' + id + '"]');
+    if (btn) { btn.textContent = "✓ Copied"; setTimeout(function(){ btn.textContent = "📋 Copy"; }, 1500); }
+  }
+
+  function toggleGovApp(id, checked) {
+    var v = visits.find(function(x){ return x.id === id; });
+    if (v) { v.gov_app_entered = checked; saveVisits(); }
+  }
+
+  function esc(s) {
+    var d = document.createElement("div");
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  /* ── Voice: start / stop ───────────────────────────────────── */
+
+  function startListening() {
+    if (!SpeechRecognition) {
+      showQuickInput();
+      return;
+    }
+    clearNoise();
+
+    navigator.mediaDevices.getUserMedia({
+      audio: { noiseSuppression:true, echoCancellation:true, autoGainControl:true }
+    }).then(function(stream) {
+      mediaStream = stream;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.8;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      animateWaveform();
+
+      recognition = new SpeechRecognition();
+      recognition.lang = LANG_MAP[language] || "hi-IN";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+
+      var finalText = "";
+      var bestConf = 0;
+
+      recognition.onresult = function(e) {
+        var interim = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var r = e.results[i];
+          if (r.isFinal) { finalText += r[0].transcript + " "; bestConf = Math.max(bestConf, r[0].confidence); }
+          else { interim += r[0].transcript; }
+        }
+        showTranscript(finalText.trim(), interim);
+      };
+
+      recognition.onend = function() {
+        isListening = false;
+        updateMicUI();
+        stopMedia();
+        if (finalText.trim()) processTranscript(finalText.trim(), bestConf);
+      };
+
+      recognition.onerror = function(ev) {
+        console.warn("SpeechRecognition error:", ev.error);
+        if (ev.error === "not-allowed") showQuickInput();
+      };
+
+      recognition.start();
+      isListening = true;
+      updateMicUI();
+
+      listenTimeout = setTimeout(function(){ stopListening(); }, 30000);
+
+    }).catch(function(err) {
+      console.error("Mic error:", err);
+      showQuickInput();
+    });
+  }
+
+  function stopListening() {
+    if (listenTimeout) { clearTimeout(listenTimeout); listenTimeout = null; }
+    if (recognition) { try { recognition.stop(); } catch(e){} }
+    isListening = false;
+    updateMicUI();
+    stopMedia();
+  }
+
+  function stopMedia() {
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+    if (mediaStream) { mediaStream.getTracks().forEach(function(t){ t.stop(); }); mediaStream = null; }
+    if (audioCtx && audioCtx.state !== "closed") { try { audioCtx.close(); } catch(e){} audioCtx = null; }
+    resetWaveform();
+  }
+
+  function updateMicUI() {
+    var btn = document.getElementById("mic-btn");
+    var label = document.getElementById("listening-label");
+    if (isListening) {
+      btn.className = "mic-btn recording";
+      btn.setAttribute("aria-label", "Stop recording");
+      label.style.display = "";
+    } else {
+      btn.className = "mic-btn idle";
+      btn.setAttribute("aria-label", "Start recording");
+      label.style.display = "none";
+    }
+  }
+
+  /* ── Waveform ──────────────────────────────────────────────── */
+
+  function initWaveformBars() {
+    var container = document.getElementById("waveform");
+    container.innerHTML = "";
+    for (var i = 0; i < 32; i++) {
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.height = "4px";
+      container.appendChild(bar);
+    }
+  }
+
+  function animateWaveform() {
+    if (!analyser) return;
+    var data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    var bars = document.querySelectorAll("#waveform .bar");
+    var step = Math.floor(data.length / 32);
+    for (var i = 0; i < 32; i++) {
+      var val = data[i * step] || 0;
+      bars[i].style.height = Math.max(4, (val / 255) * 64) + "px";
+      bars[i].style.opacity = 0.4 + (val / 255) * 0.6;
+    }
+    animFrame = requestAnimationFrame(animateWaveform);
+  }
+
+  function resetWaveform() {
+    var bars = document.querySelectorAll("#waveform .bar");
+    bars.forEach(function(b) { b.style.height = "4px"; b.style.opacity = "0.2"; });
+  }
+
+  /* ── Transcript display ────────────────────────────────────── */
+
+  function showTranscript(final, interim) {
+    var box = document.getElementById("transcript-box");
+    var text = document.getElementById("transcript-text");
+    box.style.display = "";
+    text.innerHTML = esc(final) + (interim ? ' <span class="interim">' + esc(interim) + '</span>' : '');
+  }
+
+  function hideTranscript() {
+    document.getElementById("transcript-box").style.display = "none";
+    document.getElementById("transcript-text").innerHTML = "";
+  }
+
+  /* ── Speaking (TTS) ────────────────────────────────────────── */
+
+  function speak(text) {
+    return new Promise(function(resolve) {
+      if (!("speechSynthesis" in window)) { resolve(); return; }
+      window.speechSynthesis.cancel();
+      var box = document.getElementById("speaking-box");
+      var txt = document.getElementById("speaking-text");
+      box.style.display = ""; txt.textContent = text;
+
+      var utter = new SpeechSynthesisUtterance(text);
+      utter.lang = LANG_MAP[language] || "hi-IN";
+      utter.rate = 0.9;
+      var voices = window.speechSynthesis.getVoices();
+      var v = voices.find(function(v2){ return v2.lang === utter.lang; }) ||
+              voices.find(function(v2){ return v2.lang.startsWith(utter.lang.split("-")[0]); }) ||
+              voices.find(function(v2){ return v2.lang.startsWith("en"); });
+      if (v) utter.voice = v;
+
+      utter.onend = function() { box.style.display = "none"; resolve(); };
+      utter.onerror = function() { box.style.display = "none"; resolve(); };
+      window.speechSynthesis.speak(utter);
+    });
+  }
+
+  /* ── Process transcript ────────────────────────────────────── */
+
+  function processTranscript(text, confidence) {
+    /* intent on existing review */
+    if (activeReviewFields) {
+      var intent = detectIntent(text);
+      if (intent) {
+        if (intent.type === "CONFIRM") { confirmReview(); return; }
+        if (intent.type === "EDIT_FIELD" && intent.field === "bp" && intent.value) {
+          activeReviewFields.bp_systolic = intent.value.systolic;
+          activeReviewFields.bp_diastolic = intent.value.diastolic;
+          var risk = evaluateRisk(activeReviewFields);
+          activeReviewFields.high_risk_flag = risk.high_risk_flag;
+          activeReviewFields.alert_reason = risk.alert_reason;
+          showReview(activeReviewFields);
+          var t = getLangTexts(language);
+          speak(t.bpUpdate(intent.value.systolic, intent.value.diastolic));
+          return;
+        }
+        if (intent.type === "REJECT") { return; /* keep review open */ }
+        if (intent.type === "DAILY_SUMMARY") { openSummary(); return; }
+        if (intent.type === "PHC_SMS") { openSmS(activeReviewFields); return; }
+      }
+    }
+
+    /* daily summary */
+    var intent2 = detectIntent(text);
+    if (intent2 && intent2.type === "DAILY_SUMMARY") { openSummary(); return; }
+
+    /* noise check */
+    if (confidence < 0.70 && confidence > 0) {
+      showNoise();
+      failedAttempts++;
+      var t2 = getLangTexts(language);
+      speak(t2.noiseWarn);
+      if (failedAttempts >= 2) {
+        failedAttempts = 0;
+        var partial = parseVisitTranscript(text, language);
+        openManualEntry(partial.fields);
+      }
+      return;
+    }
+
+    /* parse */
+    var parsed = parseVisitTranscript(text, language);
+    var fields = parsed.fields;
+    var risk2 = evaluateRisk(fields);
+    fields.high_risk_flag = risk2.high_risk_flag;
+    fields.alert_reason = risk2.alert_reason;
+    fields.language_mode = language;
+
+    if (parsed.missing.length > 0 && parsed.confidence < 0.3) {
+      failedAttempts++;
+      if (failedAttempts >= 2) { failedAttempts = 0; openManualEntry(fields); }
+      return;
+    }
+
+    failedAttempts = 0;
+    saveCurrentDraft(fields);
+    showReview(fields);
+    var rb = generateReadback(fields, language);
+    speak(rb);
+  }
+
+  /* ── Review sheet ──────────────────────────────────────────── */
+
+  function showReview(fields) {
+    activeReviewFields = fields;
+    var container = document.getElementById("review-fields");
+    var banner = document.getElementById("review-risk-banner");
+    var smsBtn = document.getElementById("btn-review-sms");
+    var t = getLangTexts(language);
+
+    container.innerHTML = [
+      row("Name", fields.name),
+      row("Ward", fields.ward),
+      row("Gestation", fields.gestation_months ? fields.gestation_months + " " + t.gestUnit : null),
+      row("BP", fields.bp_systolic ? fields.bp_systolic + " / " + fields.bp_diastolic : null),
+      row("Symptoms", fields.symptoms && fields.symptoms.length ? fields.symptoms.join(", ") : null),
+      row("Actions", fields.actions && fields.actions.length ? fields.actions.join(", ") : null),
+      row("Next Visit", fields.next_visit)
+    ].join("");
+
+    if (fields.high_risk_flag) {
+      banner.innerHTML = '<div class="risk-banner high">⚠️ ' + esc(fields.alert_reason) + '</div>';
+      smsBtn.style.display = "";
+    } else {
+      banner.innerHTML = '<div class="risk-banner ok">✓ Routine — No alerts</div>';
+      smsBtn.style.display = "none";
+    }
+
+    document.getElementById("btn-confirm").textContent = t.confirmBtn;
+    document.getElementById("btn-reject").textContent = t.editBtn;
+
+    document.getElementById("review-overlay").classList.add("open");
+    document.getElementById("review-sheet").classList.add("open");
+  }
+
+  function row(label, value) {
+    return '<div class="review-field"><span class="label">' + label + '</span><span class="value">' + esc(value != null ? String(value) : "—") + '</span></div>';
+  }
+
+  function closeReview() {
+    document.getElementById("review-overlay").classList.remove("open");
+    document.getElementById("review-sheet").classList.remove("open");
+  }
+
+  function confirmReview() {
+    if (!activeReviewFields) return;
+    var fields = activeReviewFields;
+    addVisit(fields);
+    clearCurrentDraft();
+    closeReview();
+    activeReviewFields = null;
+    renderVisits();
+    hideTranscript();
+
+    var t = getLangTexts(language);
+    if (!isEffectivelyOnline()) speak(t.offlineSave);
+    speak(t.saveConfirm);
+    if (fields.high_risk_flag) openSmS(fields);
+  }
+
+  /* ── Summary drawer ────────────────────────────────────────── */
+
+  function openSummary() {
+    var todayStart = new Date(); todayStart.setHours(0,0,0,0);
+    var todayISO = todayStart.toISOString();
+    var todayVisits = visits.filter(function(v){ return v.timestamp >= todayISO; });
+    var highRisk = todayVisits.filter(function(v){ return v.high_risk_flag; });
+    var offline = visits.filter(function(v){ return v.sync_status === "offline_pending"; });
+    var t = getLangTexts(language);
+
+    document.getElementById("summary-title").textContent = t.summaryTitle;
+    document.getElementById("summary-stats").innerHTML =
+      sumRow("Total Visits Today", todayVisits.length) +
+      sumRow("High-Risk Alerts", highRisk.length) +
+      sumRow("Offline Pending (Demo)", offline.length);
+
+    document.getElementById("summary-overlay").classList.add("open");
+    document.getElementById("summary-drawer").classList.add("open");
+
+    speak(t.summary(todayVisits.length, highRisk.length));
+  }
+
+  function sumRow(label, val) {
+    return '<div class="summary-stat"><span class="label">' + label + '</span><span class="value">' + val + '</span></div>';
+  }
+
+  function closeSummary() {
+    document.getElementById("summary-overlay").classList.remove("open");
+    document.getElementById("summary-drawer").classList.remove("open");
+  }
+
+  /* ── Manual entry modal ────────────────────────────────────── */
+
+  function openManualEntry(prefill) {
+    prefill = prefill || {};
+    document.getElementById("m-name").value = prefill.name || "";
+    document.getElementById("m-ward").value = prefill.ward || "";
+    document.getElementById("m-gest").value = prefill.gestation_months || "";
+    document.getElementById("m-sys").value  = prefill.bp_systolic || "";
+    document.getElementById("m-dia").value  = prefill.bp_diastolic || "";
+    document.getElementById("m-symptoms").value = (prefill.symptoms || []).join(", ");
+    document.getElementById("m-actions").value  = (prefill.actions || []).join(", ");
+    document.getElementById("m-next").value = prefill.next_visit || "";
+    document.getElementById("manual-modal").classList.add("open");
+  }
+
+  function closeManualEntry() {
+    document.getElementById("manual-modal").classList.remove("open");
+  }
+
+  function saveManualEntry() {
+    var fields = {
+      name: document.getElementById("m-name").value.trim() || null,
+      ward: parseInt(document.getElementById("m-ward").value) || null,
+      gestation_months: parseInt(document.getElementById("m-gest").value) || null,
+      bp_systolic:  parseInt(document.getElementById("m-sys").value) || null,
+      bp_diastolic: parseInt(document.getElementById("m-dia").value) || null,
+      symptoms: document.getElementById("m-symptoms").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
+      actions:  document.getElementById("m-actions").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
+      next_visit: document.getElementById("m-next").value || null,
+      raw_transcript: "manual_entry",
+      language_mode: language
+    };
+    var risk = evaluateRisk(fields);
+    fields.high_risk_flag = risk.high_risk_flag;
+    fields.alert_reason = risk.alert_reason;
+    addVisit(fields);
+    closeManualEntry();
+    renderVisits();
+  }
+
+  /* ── PHC SMS modal ─────────────────────────────────────────── */
+
+  var smsFields = null;
+  function openSmS(fields) {
+    smsFields = fields;
+    document.getElementById("sms-preview").textContent = generatePHCSMS(fields);
+    document.getElementById("sms-modal").classList.add("open");
+  }
+
+  function closeSmS() {
+    document.getElementById("sms-modal").classList.remove("open");
+  }
+
+  function smsOpen() {
+    var body = encodeURIComponent(generatePHCSMS(smsFields));
+    window.open("sms:?body=" + body, "_blank");
+  }
+
+  function smsCopy() {
+    var text = generatePHCSMS(smsFields);
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function(){});
+    /* mark sent on the visit */
+    if (smsFields && smsFields.id) {
+      var v = visits.find(function(x){ return x.id === smsFields.id; });
+      if (v) { v.phc_sms_sent = true; saveVisits(); renderVisits(); }
+    }
+    closeSmS();
+  }
+
+  /* ── Noise banner ──────────────────────────────────────────── */
+
+  function showNoise() {
+    var t = getLangTexts(language);
+    document.getElementById("noise-text").textContent = t.noiseWarn;
+    document.getElementById("noise-banner").classList.remove("hidden");
+    setTimeout(clearNoise, 5000);
+  }
+
+  function clearNoise() { document.getElementById("noise-banner").classList.add("hidden"); }
+
+  /* ── Quick text input ──────────────────────────────────────── */
+
+  function showQuickInput() {
+    document.getElementById("type-toggle").style.display = "none";
+    document.getElementById("quick-input-row").style.display = "";
+  }
+
+  function submitQuickInput() {
+    var val = document.getElementById("quick-input").value.trim();
+    if (!val) return;
+    document.getElementById("quick-input").value = "";
+    processTranscript(val, 0.95);
+  }
+
+  /* ── Tabs ──────────────────────────────────────────────────── */
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.tab === name); });
+    document.getElementById("tab-visits").classList.toggle("active", name === "visits");
+    document.getElementById("tab-drafts").classList.toggle("active", name === "drafts");
+    if (name === "drafts") renderDrafts();
+  }
+
+  /* ── Settings modal ────────────────────────────────────────── */
+
+  function openSettings() { document.getElementById("settings-modal").classList.add("open"); }
+  function closeSettings() { document.getElementById("settings-modal").classList.remove("open"); }
+
+  /* ── Test scenarios ────────────────────────────────────────── */
+
+  var SCENARIOS = {
+    "1": { text:"Sunita Devi, Ward 4, saatwan mahina. BP 140 by 90, pair mein sujan hai. Iron tablets de di, next visit Friday.", confidence:0.92, language:"hinglish" },
+    "2": { text:"Kavita Yadav, Ward 4, enimidi nelalu. BP 150 by 95, kaallu vaapu undi. Iron ichanu, tarvata visit somavaram.", confidence:0.89, language:"tenglish" },
+    "3": { text:"uh Lakshmi something… BP… uh…", confidence:0.35, language:"hinglish" },
+    "4": { text:"Nahi, BP 120 by 80 hai", confidence:0.95, language:"hinglish" },
+    "5": { text:"Aaj ka summary batao", confidence:0.95, language:"hinglish" }
+  };
+
+  function runScenario(id) {
+    var s = SCENARIOS[id]; if (!s) return;
+    language = s.language || language;
+    document.getElementById("lang-select").value = language;
+    updateUIStrings();
+
+    if (id === "5") { openSummary(); return; }
+    if (id === "4" && activeReviewFields) {
+      processTranscript(s.text, s.confidence);
+      return;
+    }
+    if (s.confidence < 0.70) {
+      processTranscript(s.text, s.confidence);
+      return;
+    }
+    /* normal parse */
+    var parsed = parseVisitTranscript(s.text, language);
+    var fields = parsed.fields;
+    var risk = evaluateRisk(fields);
+    fields.high_risk_flag = risk.high_risk_flag;
+    fields.alert_reason = risk.alert_reason;
+    fields.language_mode = language;
+    saveCurrentDraft(fields);
+    showReview(fields);
+    speak(generateReadback(fields, language));
+  }
+
+  /* ── Update UI strings on language change ──────────────────── */
+
+  function updateUIStrings() {
+    var t = getLangTexts(language);
+    document.getElementById("helper-text").textContent = t.helperText;
+    document.getElementById("listening-text").textContent = t.listeningText;
+    document.getElementById("quick-input").placeholder = t.typePrompt;
+    document.getElementById("no-visits-text").textContent = t.noVisits;
+    renderVisits();
+  }
+
+  /* ── Sync offline records when back online ─────────────────── */
+
+  function syncOffline() {
+    visits.forEach(function(v) {
+      if (v.sync_status === "offline_pending") v.sync_status = "synced";
+    });
+    saveVisits();
+    renderVisits();
+  }
+
+  /* ── Init ──────────────────────────────────────────────────── */
+
+  function init() {
+    loadVisits();
+    loadDrafts();
+    loadCurrentDraft();
+    initWaveformBars();
+    renderVisits();
+    updateOnlineBadge();
+    updateUIStrings();
+
+    /* restore draft if it exists */
+    if (draft && draft.name) {
+      showReview(draft);
+    }
+
+    /* Register service worker */
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(function(e) {
+        console.warn("SW registration failed:", e);
+      });
+    }
+
+    /* Preload voices */
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+    }
+
+    /* Online / offline listeners */
+    window.addEventListener("online", function() { updateOnlineBadge(); syncOffline(); });
+    window.addEventListener("offline", function() { updateOnlineBadge(); });
+
+    /* ── Event bindings ────────────────────────────────────── */
+
+    document.getElementById("mic-btn").onclick = function() {
+      isListening ? stopListening() : startListening();
+    };
+
+    document.getElementById("lang-select").onchange = function() {
+      language = this.value;
+      updateUIStrings();
+    };
+
+    document.getElementById("noise-close").onclick = clearNoise;
+
+    document.getElementById("type-toggle").onclick = showQuickInput;
+    document.getElementById("quick-submit").onclick = submitQuickInput;
+    document.getElementById("quick-input").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") submitQuickInput();
+    });
+
+    /* Tabs */
+    document.getElementById("tab-visits-btn").onclick = function() { switchTab("visits"); };
+    document.getElementById("tab-drafts-btn").onclick = function() { switchTab("drafts"); };
+
+    /* Review sheet */
+    document.getElementById("btn-confirm").onclick = confirmReview;
+    document.getElementById("btn-reject").onclick = function() { /* keep open for voice edit */ };
+    document.getElementById("review-overlay").onclick = closeReview;
+    document.getElementById("btn-review-sms").onclick = function() { if (activeReviewFields) openSmS(activeReviewFields); };
+
+    /* Summary */
+    document.getElementById("btn-close-summary").onclick = closeSummary;
+    document.getElementById("summary-overlay").onclick = closeSummary;
+    document.getElementById("btn-export-csv").onclick = function() { exportPoshanCSV(visits); };
+    document.getElementById("btn-export-fhir").onclick = function() { exportABDMFHIR(visits); };
+
+    /* Manual entry */
+    document.getElementById("manual-close").onclick = closeManualEntry;
+    document.getElementById("manual-modal-bg").onclick = closeManualEntry;
+    document.getElementById("btn-manual-save").onclick = saveManualEntry;
+
+    /* PHC SMS */
+    document.getElementById("sms-close").onclick = closeSmS;
+    document.getElementById("sms-modal-bg").onclick = closeSmS;
+    document.getElementById("btn-sms-open").onclick = smsOpen;
+    document.getElementById("btn-sms-copy").onclick = smsCopy;
+
+    /* Settings */
+    document.getElementById("btn-settings").onclick = openSettings;
+    document.getElementById("settings-close").onclick = closeSettings;
+    document.getElementById("settings-modal-bg").onclick = closeSettings;
+    document.getElementById("sim-offline").onchange = function() {
+      simulateOffline = this.checked;
+      updateOnlineBadge();
+    };
+
+    /* Test scenarios */
+    document.getElementById("test-toggle").onclick = function() {
+      document.getElementById("test-buttons").classList.toggle("hidden");
+    };
+    document.querySelectorAll(".test-btn").forEach(function(btn) {
+      btn.onclick = function() { runScenario(btn.dataset.scenario); };
+    });
+  }
+
+  /* kick off when DOM is ready */
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+})();

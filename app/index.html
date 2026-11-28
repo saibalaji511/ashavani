@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0F766E">
+  <meta name="description" content="AshaVani – Offline voice field logger for ASHA/Anganwadi health workers">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>AshaVani 🎙️</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Header -->
+  <header class="header" role="banner">
+    <h1>🎙️ AshaVani</h1>
+    <div class="header-right">
+      <select id="lang-select" aria-label="Language">
+        <option value="hinglish">हिंदी</option>
+        <option value="tenglish">తెలుగు</option>
+        <option value="english">English</option>
+      </select>
+      <span id="online-badge" class="online-badge">Online</span>
+      <button id="btn-settings" aria-label="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Noise banner -->
+  <div id="noise-banner" class="noise-banner hidden" role="alert">
+    <span>⚠️</span>
+    <span id="noise-text">Shor zyada hai</span>
+    <button id="noise-close" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- Voice stage -->
+  <div class="voice-stage">
+    <p class="helper-text" id="helper-text">Bol kar darj karein</p>
+
+    <div class="waveform" id="waveform" aria-hidden="true"></div>
+
+    <button class="mic-btn idle" id="mic-btn" aria-label="Start recording">
+      <svg viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <p class="listening-label" id="listening-label" style="display:none;">
+      <span class="dot"></span> <span id="listening-text">Sun rahi hoon…</span>
+    </p>
+
+    <!-- Transcript preview -->
+    <div class="transcript-box" id="transcript-box" style="display:none;">
+      <div class="label">Transcript</div>
+      <div id="transcript-text"></div>
+    </div>
+
+    <!-- Speaking indicator -->
+    <div class="speaking-box" id="speaking-box" style="display:none;">
+      <div class="speaking-dots"><span></span><span></span><span></span></div>
+      <span id="speaking-text"></span>
+    </div>
+
+    <!-- Quick text input -->
+    <button class="type-toggle" id="type-toggle">⌨️ Type instead</button>
+    <div class="quick-input-row" id="quick-input-row" style="display:none;">
+      <input type="text" id="quick-input" placeholder="Type karein…" aria-label="Type visit note">
+      <button id="quick-submit">Go</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="visits" id="tab-visits-btn">Visits</button>
+    <button class="tab-btn" data-tab="drafts" id="tab-drafts-btn">Drafts</button>
+  </div>
+
+  <!-- Visits tab -->
+  <div class="tab-panel active main-content" id="tab-visits">
+    <div class="visits-section">
+      <h3 id="visits-heading">Aaj Ki Visits <span class="count" id="visit-count"></span></h3>
+      <div id="visits-list">
+        <div class="empty-state" id="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <p id="no-visits-text">Abhi tak koi visit record nahi hui</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drafts tab -->
+  <div class="tab-panel main-content" id="tab-drafts">
+    <div class="visits-section">
+      <h3>Drafts</h3>
+      <div id="drafts-list">
+        <div class="empty-state"><p>No drafts saved</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Disclaimer footer -->
+  <div class="disclaimer">
+    <p>Records &amp; flags for PHC doctor review only. Not a medical diagnosis.</p>
+  </div>
+
+  <!-- Review bottom sheet -->
+  <div class="overlay" id="review-overlay"></div>
+  <div class="review-sheet" id="review-sheet" role="dialog" aria-label="Review visit">
+    <h2>Review Visit</h2>
+    <div id="review-fields"></div>
+    <div id="review-risk-banner"></div>
+    <div class="review-actions" id="review-actions">
+      <button class="btn-reject" id="btn-reject">Nahi</button>
+      <button class="btn-confirm" id="btn-confirm">Haan — Save</button>
+    </div>
+    <button class="btn-sms" id="btn-review-sms" style="display:none;width:100%;margin-top:8px;">📱 SMS to PHC Doctor</button>
+  </div>
+
+  <!-- Summary drawer -->
+  <div class="overlay" id="summary-overlay"></div>
+  <div class="summary-drawer" id="summary-drawer" role="dialog" aria-label="Daily summary">
+    <h2 id="summary-title">Aaj Ka Summary</h2>
+    <div id="summary-stats"></div>
+    <div class="summary-actions">
+      <button id="btn-export-csv">📊 CSV (Demo)</button>
+      <button id="btn-export-fhir">🏥 FHIR JSON (Demo)</button>
+      <button id="btn-close-summary">Close</button>
+    </div>
+  </div>
+
+  <!-- Manual entry modal -->
+  <div class="modal" id="manual-modal">
+    <div class="modal-bg" id="manual-modal-bg"></div>
+    <div class="modal-body">
+      <button class="modal-close" id="manual-close" aria-label="Close">✕</button>
+      <h2>Manual Entry</h2>
+      <div class="form-group"><label for="m-name">Name</label><input id="m-name" type="text" placeholder="e.g. Sunita Devi"></div>
+      <div class="form-row">
+        <div class="form-group"><label for="m-ward">Ward</label><input id="m-ward" type="number" placeholder="4"></div>
+        <div class="form-group"><label for="m-gest">Months</label><input id="m-gest" type="number" placeholder="7"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="m-sys">BP Systolic</label><input id="m-sys" type="number" placeholder="120"></div>
+        <div class="form-group"><label for="m-dia">BP Diastolic</label><input id="m-dia" type="number" placeholder="80"></div>
+      </div>
+      <div class="form-group"><label for="m-symptoms">Symptoms</label><input id="m-symptoms" type="text" placeholder="sujan, bukhar"></div>
+      <div class="form-group"><label for="m-actions">Actions</label><input id="m-actions" type="text" placeholder="iron tablets de di"></div>
+      <div class="form-group"><label for="m-next">Next Visit</label><input id="m-next" type="date"></div>
+      <button class="btn-primary" id="btn-manual-save">Save</button>
+    </div>
+  </div>
+
+  <!-- PHC SMS modal -->
+  <div class="modal" id="sms-modal">
+    <div class="modal-bg" id="sms-modal-bg"></div>
+    <div class="modal-body">
+      <button class="modal-close" id="sms-close" aria-label="Close">✕</button>
+      <h2>PHC Doctor SMS (Demo)</h2>
+      <div class="sms-preview" id="sms-preview"></div>
+      <div class="summary-actions">
+        <button id="btn-sms-open">📱 Open SMS App</button>
+        <button id="btn-sms-copy">📋 Copy &amp; Mark Sent</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal" id="settings-modal">
+    <div class="modal-bg" id="settings-modal-bg"></div>
+    <div class="modal-body">
+      <button class="modal-close" id="settings-close" aria-label="Close">✕</button>
+      <h2>Settings</h2>
+      <h3 style="font-size:13px;color:var(--slate-600);margin-bottom:8px;">Voice Provider</h3>
+      <div class="provider-card">
+        <div class="name">Local Mode (Web Speech API)</div>
+        <div class="status status-active">Active — No keys needed</div>
+      </div>
+      <div class="provider-card">
+        <div class="name">Sarvam AI (Indic ASR/TTS)</div>
+        <div class="status status-nokey" id="sarvam-status">Key not set (add VITE_SARVAM_API_KEY in .env)</div>
+      </div>
+      <div class="provider-card">
+        <div class="name">BHASHINI (MeitY Indic Voice)</div>
+        <div class="status status-nokey" id="bhashini-status">Key not set (add VITE_BHASHINI_API_KEY in .env)</div>
+      </div>
+      <hr style="margin:14px 0;border:none;border-top:1px solid var(--slate-200);">
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px;">
+        <input type="checkbox" id="sim-offline" style="width:18px;height:18px;">
+        Simulate Offline
+      </label>
+    </div>
+  </div>
+
+  <!-- Test scenarios bar -->
+  <div class="test-bar" id="test-bar">
+    <button class="test-bar-toggle" id="test-toggle">▶ Test Scenarios</button>
+    <div class="test-buttons hidden" id="test-buttons">
+      <button class="test-btn" data-scenario="1">🔴 High-Risk Hindi</button>
+      <button class="test-btn" data-scenario="2">🔴 High-Risk Telugu</button>
+      <button class="test-btn" data-scenario="3">🟡 Noisy / Missing BP</button>
+      <button class="test-btn" data-scenario="4">🔧 Voice Correction</button>
+      <button class="test-btn" data-scenario="5">📊 Daily Summary</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="parser.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

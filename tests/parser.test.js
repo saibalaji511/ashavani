@@ -1,0 +1,200 @@
+/* ───────────────────────────────────────────────────────────────
+   AshaVani – Parser unit tests  (Node ≥ 18 test runner)
+   ─────────────────────────────────────────────────────────────── */
+
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  parseVisitTranscript,
+  evaluateRisk,
+  detectIntent,
+  generateReadback,
+  generatePHCSMS,
+  getLangTexts,
+  SEED_PATIENTS
+} = require("../app/parser.js");
+
+/* ── Helper ─────────────────────────────────────────────────── */
+
+function parse(text, lang) {
+  const { fields } = parseVisitTranscript(text, lang || "hinglish");
+  const risk = evaluateRisk(fields);
+  fields.high_risk_flag = risk.high_risk_flag;
+  fields.alert_reason  = risk.alert_reason;
+  return fields;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Test suite
+   ══════════════════════════════════════════════════════════════ */
+
+describe("parseVisitTranscript", function () {
+
+  /* ── Hinglish sentences ──────────────────────────────────── */
+
+  it("parses a full Hinglish sentence (Sunita Devi)", function () {
+    const f = parse("Sunita Devi, Ward 4, saatwan mahina. BP 140 by 90, pair mein sujan hai. Iron tablets de di, next visit Friday.");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a.includes("iron")));
+    assert.ok(f.next_visit); // a valid date
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("parses a Hinglish sentence with spoken BP numbers", function () {
+    const f = parse("Radha Devi, Ward 4, nau mahina. BP ek sau bees by assi, iron tablets de di.");
+    assert.equal(f.name, "Radha Devi");
+    assert.equal(f.bp_systolic, 120);
+    assert.equal(f.bp_diastolic, 80);
+    assert.equal(f.high_risk_flag, false);
+  });
+
+  it("extracts bleeding as a high-risk symptom", function () {
+    const f = parse("Lakshmi Bai, Ward 4, 6 mahina. BP 110 by 70, khoon aa raha hai.");
+    assert.equal(f.name, "Lakshmi Bai");
+    assert.ok(f.symptoms.some(s => s.includes("bleeding")));
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  /* ── Tenglish sentences ──────────────────────────────────── */
+
+  it("parses a full Tenglish sentence (Kavita Yadav)", function () {
+    const f = parse("Kavita Yadav, Ward 4, enimidi nelalu. BP 150 by 95, kaallu vaapu undi. Iron ichanu, tarvata visit somavaram.", "tenglish");
+    assert.equal(f.name, "Kavita Yadav");
+    assert.equal(f.gestation_months, 8);
+    assert.equal(f.bp_systolic, 150);
+    assert.equal(f.bp_diastolic, 95);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  /* ── Edge cases ──────────────────────────────────────────── */
+
+  it("returns empty fields and low confidence for empty input", function () {
+    const { fields, confidence } = parseVisitTranscript("", "hinglish");
+    assert.equal(confidence, 0);
+    assert.equal(fields.name, undefined);
+  });
+
+  it("handles severely elevated BP (>= 160)", function () {
+    const f = parse("Sunita Devi, Ward 4, 7 month. BP 170 by 100.");
+    assert.equal(f.high_risk_flag, true);
+    assert.ok(f.alert_reason.includes("Severely Elevated"));
+  });
+
+  it("flags blurred vision as high risk", function () {
+    const f = parse("Radha Devi, Ward 4, 9 month. BP 130 by 85, dhundhla dikhai de raha hai.");
+    assert.ok(f.symptoms.some(s => s.includes("blurred vision")));
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("generates valid readback text", function () {
+    const f = parse("Sunita Devi, Ward 4, 7 mahina. BP 140 by 90, pair mein sujan.");
+    const rb = generateReadback(f, "hinglish");
+    assert.ok(rb.includes("Sunita Devi"));
+    assert.ok(rb.includes("140"));
+    assert.ok(rb.includes("Sahi hai?"));
+  });
+
+  it("generates PHC SMS text", function () {
+    const f = parse("Sunita Devi, Ward 4, 7 mahina. BP 140 by 90, pair mein sujan.");
+    const sms = generatePHCSMS(f);
+    assert.ok(sms.includes("[AshaVani Alert]"));
+    assert.ok(sms.includes("Sunita Devi"));
+  });
+});
+
+/* ── Intent detection ────────────────────────────────────────── */
+
+describe("detectIntent", function () {
+
+  it("detects CONFIRM intent (haan)", function () {
+    assert.equal(detectIntent("haan").type, "CONFIRM");
+    assert.equal(detectIntent("yes").type, "CONFIRM");
+    assert.equal(detectIntent("sahi hai").type, "CONFIRM");
+    assert.equal(detectIntent("avunu").type, "CONFIRM");
+  });
+
+  it("detects REJECT intent (nahi)", function () {
+    assert.equal(detectIntent("nahi").type, "REJECT");
+    assert.equal(detectIntent("no").type, "REJECT");
+  });
+
+  it("detects EDIT_FIELD with BP correction", function () {
+    const intent = detectIntent("nahi, BP 120 by 80 hai");
+    assert.equal(intent.type, "EDIT_FIELD");
+    assert.equal(intent.field, "bp");
+    assert.equal(intent.value.systolic, 120);
+    assert.equal(intent.value.diastolic, 80);
+  });
+
+  it("detects DAILY_SUMMARY intent", function () {
+    assert.equal(detectIntent("aaj ka summary batao").type, "DAILY_SUMMARY");
+    assert.equal(detectIntent("today summary").type, "DAILY_SUMMARY");
+  });
+
+  it("returns null for unrecognised input", function () {
+    assert.equal(detectIntent("random words here"), null);
+  });
+});
+
+/* ── Risk evaluation ─────────────────────────────────────────── */
+
+describe("evaluateRisk", function () {
+
+  it("flags BP >= 160 as severely elevated", function () {
+    const r = evaluateRisk({ bp_systolic:170, bp_diastolic:100, symptoms:[] });
+    assert.equal(r.high_risk_flag, true);
+    assert.ok(r.alert_reason.includes("Severely Elevated"));
+  });
+
+  it("flags high BP + swelling", function () {
+    const r = evaluateRisk({ bp_systolic:145, bp_diastolic:92, symptoms:["swelling"] });
+    assert.equal(r.high_risk_flag, true);
+    assert.ok(r.alert_reason.includes("Swelling"));
+  });
+
+  it("does not flag normal readings", function () {
+    const r = evaluateRisk({ bp_systolic:120, bp_diastolic:80, symptoms:[] });
+    assert.equal(r.high_risk_flag, false);
+  });
+
+  it("flags bleeding as high risk", function () {
+    const r = evaluateRisk({ bp_systolic:110, bp_diastolic:70, symptoms:["bleeding"] });
+    assert.equal(r.high_risk_flag, true);
+  });
+});
+
+/* ── Seed patients ───────────────────────────────────────────── */
+
+describe("SEED_PATIENTS", function () {
+
+  it("has 4 ward-4 beneficiaries", function () {
+    assert.equal(SEED_PATIENTS.length, 4);
+    SEED_PATIENTS.forEach(function (p) {
+      assert.equal(p.ward, 4);
+      assert.ok(p.name);
+    });
+  });
+});
+
+/* ── Name must NOT swallow medical words ─────────────────────── */
+
+describe("name vs medical words", function () {
+
+  it("does not swallow 'mahina' into the name", function () {
+    const f = parse("Sunita Devi saatwan mahina BP 130 by 85");
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.gestation_months, 7);
+  });
+
+  it("does not swallow 'BP' into the name", function () {
+    const f = parse("Radha Devi BP 120 by 80");
+    assert.equal(f.name, "Radha Devi");
+    assert.equal(f.bp_systolic, 120);
+  });
+});
