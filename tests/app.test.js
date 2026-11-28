@@ -247,4 +247,30 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     assert.doesNotThrow(() => langEl.onchange.call(langEl));
     assert.equal(elements.get("helper-text").textContent, "Maatladi save cheyyandi");
   });
+
+  it("switches cleanly across all 14 supported Indian languages", function () {
+    const { elements } = bootApp();
+    const langEl = elements.get("lang-select");
+    const langs = [
+      ["hinglish", "Bol kar darj karein"],
+      ["banglish", "Bole record korun"],
+      ["minglish", "Bolun nond kara"],
+      ["tenglish", "Maatladi save cheyyandi"],
+      ["tanglish", "Pesi pathivu seyyungal"],
+      ["ginglish", "Boline nondh karo"],
+      ["urdish", "Bol kar darj karein"],
+      ["kanglish", "Maatanaadi daakhalisi"],
+      ["odinglish", "Kahi record karantu"],
+      ["manglish", "Samsaarichu rekhappeduthuka"],
+      ["punglish", "Bol ke darj karo"],
+      ["axomish", "Koi record korok"],
+      ["nepali", "Bolera darta garnuhos"],
+      ["english", "Speak to record"]
+    ];
+    for (const [code, expectedHelper] of langs) {
+      langEl.value = code;
+      assert.doesNotThrow(() => langEl.onchange.call(langEl));
+      assert.equal(elements.get("helper-text").textContent, expectedHelper);
+    }
+  });
 });

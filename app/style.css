@@ -106,6 +106,12 @@ body {
   min-height: 48px;
   min-width: 48px;
 }
+.header select {
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .header select:hover,
 .header button:hover {
   background: rgba(255, 255, 255, 0.2);
@@ -953,4 +959,5 @@ button, input, select, textarea { font-family: inherit; }
   .header h1 { font-size: 16px; }
   .header-right { gap: 4px; }
   .header select, .header button { padding: 6px 8px; font-size: 13px; }
+  .header select { max-width: 96px; }
 }

@@ -31,10 +31,11 @@
   var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   var LANG_MAP = {
-    hinglish:"hi-IN", tenglish:"te-IN", tanglish:"ta-IN",
-    kanglish:"kn-IN", manglish:"ml-IN", banglish:"bn-IN",
-    minglish:"mr-IN", ginglish:"gu-IN", punglish:"pa-IN",
-    odinglish:"or-IN", urdish:"ur-IN", english:"en-IN"
+    hinglish:"hi-IN", banglish:"bn-IN", minglish:"mr-IN",
+    tenglish:"te-IN", tanglish:"ta-IN", ginglish:"gu-IN",
+    urdish:"ur-IN", kanglish:"kn-IN", odinglish:"or-IN",
+    manglish:"ml-IN", punglish:"pa-IN", axomish:"as-IN",
+    nepali:"ne-IN", english:"en-IN"
   };
 
   /* ── Friendly error banner ─────────────────────────────────── */
@@ -805,10 +806,16 @@
     var listening = document.getElementById("listening-text");
     var quickInput = document.getElementById("quick-input");
     var noVisits = document.getElementById("no-visits-text");
+    var manualSave = document.getElementById("btn-manual-save");
+    var smsOpenBtn = document.getElementById("btn-sms-open");
+    var smsCopyBtn = document.getElementById("btn-sms-copy");
     if (helper) helper.textContent = t.helperText;
     if (listening) listening.textContent = t.listeningText;
     if (quickInput) quickInput.placeholder = t.typePrompt;
     if (noVisits) noVisits.textContent = t.noVisits;
+    if (manualSave) manualSave.textContent = t.saveBtn;
+    if (smsOpenBtn) smsOpenBtn.textContent = "📱 " + t.smsOpenBtn;
+    if (smsCopyBtn) smsCopyBtn.textContent = "📋 " + t.smsCopyBtn;
     renderVisits();
   }
 

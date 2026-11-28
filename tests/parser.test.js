@@ -11,6 +11,7 @@ const {
   generateReadback,
   generatePHCSMS,
   getLangTexts,
+  LANG_TEXTS,
   exportPoshanCSV,
   exportABDMFHIR,
   SEED_PATIENTS
@@ -355,5 +356,79 @@ describe("error handling — CSV & FHIR exports", function () {
       global.URL = origURL;
       global.document = origDoc;
     }
+  });
+});
+
+/* ══════════════════════════════════════════════════════════════
+   Multi-language support — 14 common Indian languages
+   ══════════════════════════════════════════════════════════════ */
+
+describe("multi-language Indian support", function () {
+
+  const EXPECTED_LANGS = [
+    "hinglish", "banglish", "minglish", "tenglish", "tanglish",
+    "ginglish", "urdish", "kanglish", "odinglish", "manglish",
+    "punglish", "axomish", "nepali", "english"
+  ];
+
+  const REQUIRED_KEYS = [
+    "gestUnit", "confirmQ", "nextVisit", "riskSuffix", "saveConfirm",
+    "smsConfirm", "smsDecline", "bpUpdate", "alertRemoved", "saveQ",
+    "noiseWarn", "offlineSave", "summary", "confirmBtn", "editBtn",
+    "helperText", "listeningText", "todayVisits", "noVisits",
+    "typePrompt", "saveBtn", "summaryTitle", "smsOpenBtn", "smsCopyBtn"
+  ];
+
+  it("provides complete LANG_TEXTS for all 14 Indian languages", function () {
+    for (const lang of EXPECTED_LANGS) {
+      const t = getLangTexts(lang);
+      assert.equal(t, LANG_TEXTS[lang], `Expected dedicated LANG_TEXTS for ${lang}`);
+      for (const k of REQUIRED_KEYS) {
+        assert.ok(t[k] !== undefined, `Missing key ${k} in ${lang}`);
+      }
+      assert.ok(t.summary(2, 1).length > 0);
+      assert.ok(t.smsConfirm("Sunita").includes("Sunita"));
+      assert.ok(t.bpUpdate(120, 80).includes("120"));
+    }
+  });
+
+  it("parses spoken visits in Tamil, Bengali, Marathi, Kannada, Urdu, Assamese, and Nepali", function () {
+    const ta = parse("Lakshmi Bai, Ward 4, ezhu maatham, BP nooru naarpadhu by 90, veekam, velli", "tanglish");
+    assert.equal(ta.gestation_months, 7);
+    assert.equal(ta.bp_systolic, 140);
+    assert.ok(ta.symptoms.some(s => s.includes("swelling")));
+    assert.equal(ta.high_risk_flag, true);
+
+    const bn = parse("Sunita Devi, Ward 4, saat mash, BP eksho chollish by 90, pa phula, shukrobar", "banglish");
+    assert.equal(bn.gestation_months, 7);
+    assert.equal(bn.bp_systolic, 140);
+    assert.ok(bn.symptoms.some(s => s.includes("swelling")));
+    assert.equal(bn.high_risk_flag, true);
+
+    const mr = parse("Kavita Yadav, Ward 4, aath mahina, BP shambhar chaalis by 90, sujan, shukravaar", "minglish");
+    assert.equal(mr.gestation_months, 8);
+    assert.equal(mr.bp_systolic, 140);
+    assert.equal(mr.high_risk_flag, true);
+
+    const kn = parse("Radha Devi, Ward 4, eelu maasa, BP nooru nalvattu by 90, kaalu ooppu", "kanglish");
+    assert.equal(kn.gestation_months, 7);
+    assert.equal(kn.bp_systolic, 140);
+    assert.ok(kn.symptoms.some(s => s.includes("swelling")));
+    assert.equal(kn.high_risk_flag, true);
+
+    const ur = parse("Sita Devi, Ward 4, saat mahina, BP ek sau chaalis by nawwe, sujan, jumma", "urdish");
+    assert.equal(ur.bp_systolic, 140);
+    assert.equal(ur.bp_diastolic, 90);
+    assert.ok(ur.next_visit);
+
+    const as = parse("Anita Devi, Ward 4, haat maah, BP ek xaa sollis by 90, sujan, xukrobar", "axomish");
+    assert.equal(as.gestation_months, 7);
+    assert.equal(as.bp_systolic, 140);
+    assert.ok(as.next_visit);
+
+    const ne = parse("Meena Devi, Ward 4, saat mahina, BP ek saya chalis by 90, sujan, shukrabar", "nepali");
+    assert.equal(ne.gestation_months, 7);
+    assert.equal(ne.bp_systolic, 140);
+    assert.ok(ne.next_visit);
   });
 });

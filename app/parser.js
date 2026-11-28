@@ -127,6 +127,27 @@ const DICT = {
       "eka":1,"dui":2,"tini":3,"chari":4,"pancha":5,"chha":6,"saata":7,
       "aatha":8,"naa":9,"dasa":10,"kodie":20,"tirisa":30,"chalisa":40,
       "panchaasa":50,"saha":100
+    },
+    urdu: {
+      "ek":1,"do":2,"teen":3,"chaar":4,"paanch":5,"chhe":6,"saat":7,
+      "aath":8,"nau":9,"das":10,"bees":20,"tees":30,"chaalis":40,
+      "pachaas":50,"saath":60,"sattar":70,"assi":80,"nawwe":90,"sau":100,
+      "ek sau das":110,"ek sau bees":120,"ek sau tees":130,
+      "ek sau chaalis":140,"ek sau pachaas":150,"ek sau saath":160
+    },
+    assamese: {
+      "ek":1,"dui":2,"tini":3,"sari":4,"paas":5,"soy":6,"haat":7,
+      "aath":8,"no":9,"doh":10,"kuri":20,"tiris":30,"sollis":40,
+      "ponchas":50,"xaa":100,"ek xaa doh":110,"ek xaa kuri":120,
+      "ek xaa tiris":130,"ek xaa sollis":140,"ek xaa ponchas":150,
+      "ek xaa xathi":160
+    },
+    nepali: {
+      "ek":1,"dui":2,"tin":3,"char":4,"panch":5,"chha":6,"saat":7,
+      "aath":8,"nau":9,"das":10,"bis":20,"tis":30,"chalis":40,
+      "pachas":50,"saya":100,"ek saya das":110,"ek saya bis":120,
+      "ek saya tis":130,"ek saya chalis":140,"ek saya pachas":150,
+      "ek saya sathi":160
     }
   },
   weekdays: {
@@ -141,11 +162,13 @@ const DICT = {
     punjabi:  { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",veervaar:"Thursday",shukarvaar:"Friday",shanivaar:"Saturday",etvaar:"Sunday" },
     odia:     { sombaar:"Monday",mangalbaar:"Tuesday",budhbaar:"Wednesday",gurubaar:"Thursday",shukrabaar:"Friday",shanibaar:"Saturday",rabibaar:"Sunday" },
     urdu:     { peer:"Monday",mangal:"Tuesday",budh:"Wednesday",jumeraat:"Thursday",jumma:"Friday",hafta:"Saturday",itwaar:"Sunday" },
+    assamese: { xombar:"Monday",mongolbar:"Tuesday",budhbar:"Wednesday",brihospotibar:"Thursday",xukrobar:"Friday",xonibar:"Saturday",deobar:"Sunday" },
+    nepali:   { sombar:"Monday",mangalbar:"Tuesday",budhbar:"Wednesday",bihibar:"Thursday",shukrabar:"Friday",shanibar:"Saturday",aitabar:"Sunday" },
     english:  { monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday",saturday:"Saturday",sunday:"Sunday" }
   },
   gestation_aliases: [
     "month","mahina","mahine","maah","masam","nelalu","week","hafta",
-    "hafte","vaaraalu","maatham","thingal","maasa","maasam","mash","maas"
+    "hafte","vaaraalu","maatham","thingal","maasa","maasam","mash","maas","mahino"
   ],
   filler_words: [
     "uh","um","matlab","toh","na","like","actually","basically",
@@ -192,6 +215,204 @@ const LANG_TEXTS = {
     summaryTitle:"Ee Roju Summary", smsOpenBtn:"SMS App lo Open Cheyyandi",
     smsCopyBtn:'Copy & Mark Sent'
   },
+  banglish: {
+    gestUnit:"maas", confirmQ:"Thik ache?", nextVisit:"porer visit",
+    riskSuffix:"karone high-risk alert dewa hoyeche.",
+    saveConfirm:"Record save hoyeche. PHC doctor ke SMS pathabo?",
+    smsConfirm:n=>`PHC doctor ke ${n}-er high-risk SMS pathano hoyeche.`,
+    smsDecline:"Thik ache, record high-risk list-e save ache.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kora hoyeche.`,
+    alertRemoved:"Alert shorano hoyeche.", saveQ:"Save korbo?",
+    noiseWarn:"Aash-paash khub shobdo. Phone kache ene naam ar BP abar bolun.",
+    offlineSave:"Network nei, record phone-e surakshit save ache.",
+    summary:(t,h)=>`Aaj ${t} visits record hoyeche, ${h} high-risk alert ache.`,
+    confirmBtn:'Confirm ("Haan")', editBtn:'Edit ("Badlao")',
+    helperText:"Bole record korun", listeningText:"Shunchi…",
+    todayVisits:"Aajker Visits", noVisits:"Ekhono kono visit record hoyni",
+    typePrompt:"Type korun…", saveBtn:"Save Korun",
+    summaryTitle:"Aajker Summary", smsOpenBtn:"SMS App-e Khulun",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  minglish: {
+    gestUnit:"mahina", confirmQ:"Barobar ahe ka?", nextVisit:"pudhil visit",
+    riskSuffix:"mule high-risk alert lavla ahe.",
+    saveConfirm:"Record save jhala. PHC doctor na SMS pathvu ka?",
+    smsConfirm:n=>`PHC doctor na ${n} cha high-risk SMS pathavla.`,
+    smsDecline:"Theek ahe, record high-risk yadit save ahe.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kela.`,
+    alertRemoved:"Alert kadhla ahe.", saveQ:"Save karu ka?",
+    noiseWarn:"Aaspaas khup awaj ahe. Phone javal aanun naav ani BP punha sanga.",
+    offlineSave:"Network nahi, record phone madhe surakshit ahe.",
+    summary:(t,h)=>`Aaj ${t} visits nondalya, ${h} high-risk alert ahet.`,
+    confirmBtn:'Confirm ("Ho")', editBtn:'Edit ("Badla")',
+    helperText:"Bolun nond kara", listeningText:"Aikat ahe…",
+    todayVisits:"Aajchya Visits", noVisits:"Ajun ekahi visit nondli nahi",
+    typePrompt:"Type kara…", saveBtn:"Save Kara",
+    summaryTitle:"Aajcha Summary", smsOpenBtn:"SMS App Madhe Ughada",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  tanglish: {
+    gestUnit:"maatham", confirmQ:"Sariyaa irukkaa?", nextVisit:"adutha visit",
+    riskSuffix:"kaaranamaaga high-risk alert podappattullathu.",
+    saveConfirm:"Record save aayiduchu. PHC doctor-kku SMS anuppava?",
+    smsConfirm:n=>`PHC doctor-kku ${n} high-risk SMS anuppappattathu.`,
+    smsDecline:"Sari, record high-risk pattiyalil save ullathu.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update seyyappattathu.`,
+    alertRemoved:"Alert neekkappattathu.", saveQ:"Save seyyava?",
+    noiseWarn:"Sutrilum sattham athigam. Phone arugil kondu vandhu peyar matrum BP meendum sollungal.",
+    offlineSave:"Network illai, record phone-il paathukaappaaga ullathu.",
+    summary:(t,h)=>`Inru ${t} visits pathivu seyyappattana, ${h} high-risk alert ullathu.`,
+    confirmBtn:'Confirm ("Aama")', editBtn:'Edit ("Maatru")',
+    helperText:"Pesi pathivu seyyungal", listeningText:"Ketkiren…",
+    todayVisits:"Inraiya Visits", noVisits:"Innum visit pathivu aagavillai",
+    typePrompt:"Type seyyungal…", saveBtn:"Save Seyyungal",
+    summaryTitle:"Inraiya Summary", smsOpenBtn:"SMS App-il Thira",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  ginglish: {
+    gestUnit:"mahino", confirmQ:"Barabar chhe?", nextVisit:"aagal ni visit",
+    riskSuffix:"karane high-risk alert mukyo chhe.",
+    saveConfirm:"Record save thayo chhe. PHC doctor ne SMS moklu?",
+    smsConfirm:n=>`PHC doctor ne ${n} no high-risk SMS mokalyo.`,
+    smsDecline:"Theek chhe, record high-risk list ma save chhe.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update karyu.`,
+    alertRemoved:"Alert hatavyu chhe.", saveQ:"Save karu?",
+    noiseWarn:"Aaspaas avaj vadhare chhe. Phone najik lavine naam ane BP fari bolo.",
+    offlineSave:"Network nathi, record phone ma surakshit chhe.",
+    summary:(t,h)=>`Aaje ${t} visits nondhai chhe, ${h} high-risk alert chhe.`,
+    confirmBtn:'Confirm ("Ha")', editBtn:'Edit ("Badlo")',
+    helperText:"Boline nondh karo", listeningText:"Sambhlu chhu…",
+    todayVisits:"Aaj Ni Visits", noVisits:"Haju koi visit record nathi thai",
+    typePrompt:"Type karo…", saveBtn:"Save Karo",
+    summaryTitle:"Aaj No Summary", smsOpenBtn:"SMS App Ma Kholo",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  urdish: {
+    gestUnit:"mahina", confirmQ:"Sahih hai?", nextVisit:"agla visit",
+    riskSuffix:"ki wajah se high-risk alert laga diya gaya hai.",
+    saveConfirm:"Record mehfooz ho gaya. PHC doctor ko SMS bhejein?",
+    smsConfirm:n=>`PHC doctor ko ${n} ka high-risk SMS bhej diya gaya.`,
+    smsDecline:"Theek hai, record high-risk fehrist mein mehfooz hai.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kar diya gaya.`,
+    alertRemoved:"Alert hata diya gaya hai.", saveQ:"Mehfooz karein?",
+    noiseWarn:"Aas-paas shor zyada hai. Phone qareeb laakar naam aur BP dobara bolein.",
+    offlineSave:"Network nahi hai, record phone mein mehfooz hai.",
+    summary:(t,h)=>`Aaj ${t} visits darj hui, ${h} high-risk alert hain.`,
+    confirmBtn:'Confirm ("Ji Haan")', editBtn:'Edit ("Tabdeel")',
+    helperText:"Bol kar darj karein", listeningText:"Sun rahi hoon…",
+    todayVisits:"Aaj Ki Visits", noVisits:"Abhi tak koi visit darj nahi hui",
+    typePrompt:"Type karein…", saveBtn:"Mehfooz Karein",
+    summaryTitle:"Aaj Ka Summary", smsOpenBtn:"SMS App Mein Kholein",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  kanglish: {
+    gestUnit:"tingalu", confirmQ:"Sari idya?", nextVisit:"mundina visit",
+    riskSuffix:"kaarana high-risk alert haakide.",
+    saveConfirm:"Record save aagide. PHC doctor ge SMS kalisala?",
+    smsConfirm:n=>`PHC doctor ge ${n} avara high-risk SMS kaliside.`,
+    smsDecline:"Sari, record high-risk list nalli save aagide.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update maadide.`,
+    alertRemoved:"Alert tegeyalaagide.", saveQ:"Save maadala?",
+    noiseWarn:"Suttamutta shabda jaasti ide. Phone hattira tandu hesaru mattu BP matte heli.",
+    offlineSave:"Network illa, record phone nalli surakshitavaagide.",
+    summary:(t,h)=>`Ivattu ${t} visits daakhalaagive, ${h} high-risk alert ive.`,
+    confirmBtn:'Confirm ("Howdu")', editBtn:'Edit ("Badalisu")',
+    helperText:"Maatanaadi daakhalisi", listeningText:"Keluttiddene…",
+    todayVisits:"Ivattina Visits", noVisits:"Innu yaava visit daakhalagilla",
+    typePrompt:"Type maadi…", saveBtn:"Save Maadi",
+    summaryTitle:"Ivattina Summary", smsOpenBtn:"SMS App Nalli Tereyiri",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  odinglish: {
+    gestUnit:"maasa", confirmQ:"Thik achhi ki?", nextVisit:"parabarti visit",
+    riskSuffix:"pain high-risk alert diya jaichhi.",
+    saveConfirm:"Record save hoichhi. PHC doctor nku SMS pathaibu ki?",
+    smsConfirm:n=>`PHC doctor nku ${n} nka high-risk SMS patha jaichhi.`,
+    smsDecline:"Thik achhi, record high-risk list re save achhi.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kara jaichhi.`,
+    alertRemoved:"Alert hata jaichhi.", saveQ:"Save karibu ki?",
+    noiseWarn:"Chari-pakhare shabda adhika achhi. Phone pakhaku ani naama o BP puni kuhantu.",
+    offlineSave:"Network nahin, record phone re surakshita achhi.",
+    summary:(t,h)=>`Aaji ${t} visits record hoichhi, ${h} high-risk alert achhi.`,
+    confirmBtn:'Confirm ("Han")', editBtn:'Edit ("Badalantu")',
+    helperText:"Kahi record karantu", listeningText:"Shunuchhi…",
+    todayVisits:"Aajira Visits", noVisits:"Ebe suddha kichi visit record hoi nahin",
+    typePrompt:"Type karantu…", saveBtn:"Save Karantu",
+    summaryTitle:"Aajira Summary", smsOpenBtn:"SMS App Re Kholantu",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  manglish: {
+    gestUnit:"maasam", confirmQ:"Shariyano?", nextVisit:"adutha visit",
+    riskSuffix:"kaaranam high-risk alert nalkiyittundu.",
+    saveConfirm:"Record save aayi. PHC doctor-kku SMS ayakkamo?",
+    smsConfirm:n=>`PHC doctor-kku ${n}-nte high-risk SMS ayachu.`,
+    smsDecline:"Shari, record high-risk list-il save aanu.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update cheythu.`,
+    alertRemoved:"Alert neekki.", saveQ:"Save cheyyamo?",
+    noiseWarn:"Chuttum shabdam kooduthalaanu. Phone aduthu konduvannu perum BP-yum veendum parayu.",
+    offlineSave:"Network illa, record phone-il surakshitamaanu.",
+    summary:(t,h)=>`Innu ${t} visits rekhappeduthi, ${h} high-risk alert undu.`,
+    confirmBtn:'Confirm ("Athe")', editBtn:'Edit ("Maattuka")',
+    helperText:"Samsaarichu rekhappeduthuka", listeningText:"Kelkkunnu…",
+    todayVisits:"Innathe Visits", noVisits:"Ithuvarayum visit rekhappeduthiyittilla",
+    typePrompt:"Type cheyyuka…", saveBtn:"Save Cheyyuka",
+    summaryTitle:"Innathe Summary", smsOpenBtn:"SMS App-il Thurakkuka",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  punglish: {
+    gestUnit:"mahina", confirmQ:"Theek hai?", nextVisit:"agli visit",
+    riskSuffix:"karke high-risk alert lagaya gaya hai.",
+    saveConfirm:"Record save ho gaya. PHC doctor nu SMS bheja?",
+    smsConfirm:n=>`PHC doctor nu ${n} da high-risk SMS bhej ditta.`,
+    smsDecline:"Theek hai, record high-risk list vich save hai.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kita.`,
+    alertRemoved:"Alert hata ditta hai.", saveQ:"Save kara?",
+    noiseWarn:"Aas-paas shor zyada hai. Phone nede laa ke naa te BP dobara bolo.",
+    offlineSave:"Network nahi hai, record phone vich surakshit hai.",
+    summary:(t,h)=>`Ajj ${t} visits darj hoiyan, ${h} high-risk alert han.`,
+    confirmBtn:'Confirm ("Haan")', editBtn:'Edit ("Badlo")',
+    helperText:"Bol ke darj karo", listeningText:"Sun rahi haan…",
+    todayVisits:"Ajj Diyan Visits", noVisits:"Haje koi visit record nahi hoi",
+    typePrompt:"Type karo…", saveBtn:"Save Karo",
+    summaryTitle:"Ajj Da Summary", smsOpenBtn:"SMS App Vich Kholo",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  axomish: {
+    gestUnit:"maah", confirmQ:"Thik ne?", nextVisit:"poroborti visit",
+    riskSuffix:"karone high-risk alert diya hoise.",
+    saveConfirm:"Record save hol. PHC doctor-ok SMS pothiam ne?",
+    smsConfirm:n=>`PHC doctor-ok ${n}-or high-risk SMS pothowa hol.`,
+    smsDecline:"Thik ase, record high-risk list-ot save ase.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update kora hol.`,
+    alertRemoved:"Alert atora hoise.", saveQ:"Save korim ne?",
+    noiseWarn:"Chariufale shobdo besi. Phone usorot ani naam aru BP akou kouk.",
+    offlineSave:"Network nai, record phone-ot xurokshito ase.",
+    summary:(t,h)=>`Aji ${t} visits record hoise, ${h} high-risk alert ase.`,
+    confirmBtn:'Confirm ("Hoy")', editBtn:'Edit ("Xoloni")',
+    helperText:"Koi record korok", listeningText:"Xuni asu…",
+    todayVisits:"Ajir Visits", noVisits:"Etiao kunu visit record hua nai",
+    typePrompt:"Type korok…", saveBtn:"Save Korok",
+    summaryTitle:"Ajir Summary", smsOpenBtn:"SMS App-ot Kholok",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
+  nepali: {
+    gestUnit:"mahina", confirmQ:"Thik chha?", nextVisit:"arko visit",
+    riskSuffix:"karan high-risk alert rakhiyeko chha.",
+    saveConfirm:"Record save bhayo. PHC doctor lai SMS pathaun?",
+    smsConfirm:n=>`PHC doctor lai ${n} ko high-risk SMS pathaiyo.`,
+    smsDecline:"Thik chha, record high-risk suchi ma save chha.",
+    bpUpdate:(s,d)=>`BP ${s} by ${d} update gariyo.`,
+    alertRemoved:"Alert hataiyeko chha.", saveQ:"Save garun?",
+    noiseWarn:"Aaspaas halla badhi chha. Phone najik lyayera naam ra BP feri bhannuhos.",
+    offlineSave:"Network chhaina, record phone ma surakshit chha.",
+    summary:(t,h)=>`Aaja ${t} visits darta bhaye, ${h} high-risk alert chhan.`,
+    confirmBtn:'Confirm ("Ho")', editBtn:'Edit ("Badalnu")',
+    helperText:"Bolera darta garnuhos", listeningText:"Sundainchhu…",
+    todayVisits:"Aaja Ko Visits", noVisits:"Ahile samma kunai visit darta bhayeko chhaina",
+    typePrompt:"Type garnuhos…", saveBtn:"Save Garnuhos",
+    summaryTitle:"Aaja Ko Summary", smsOpenBtn:"SMS App Ma Kholnuhos",
+    smsCopyBtn:'Copy & Mark Sent'
+  },
   english: {
     gestUnit:"months", confirmQ:"Is this correct?", nextVisit:"next visit",
     riskSuffix:"high-risk alert has been flagged.",
@@ -236,7 +457,8 @@ function parseSpokenNumber(text, language) {
     hinglish:"hindi", tenglish:"telugu", tanglish:"tamil",
     kanglish:"kannada", manglish:"malayalam", banglish:"bengali",
     minglish:"marathi", ginglish:"gujarati", punglish:"punjabi",
-    odinglish:"odia"
+    odinglish:"odia", urdish:"urdu", axomish:"assamese",
+    nepali:"nepali"
   };
   var primary = langKeyMap[language];
   var dicts = [];
@@ -362,7 +584,7 @@ function extractBP(text, language) {
   }
 
   /* spoken numbers for BP */
-  var spk = /bp\s*(?:hai|is|ahe|chhe|ache|undi|irukku|ide|undu)?\s*([\w\s]+?)\s*(?:by|\/|over|upon|aur|te|ani|ane|ar|matrum|mattu|mariyu)\s*([\w\s]+?)(?:\s*[,.]|\s+(?:aur|and|or|symptoms|pair|sujan|iron|next|bleeding|headache|veekam|vaapu|phula|ooppu))/i;
+  var spk = /bp\s*(?:hai|is|ahe|chhe|ache|undi|irukku|ide|undu)?\s*([\w\s]+?)(?:\s*\/\s*|\s+(?:by|over|upon|aur|te|ani|ane|ar|matrum|mattu|mariyu)\s+)([\w\s]+?)(?:\s*[,.]|\s+(?:aur|and|or|symptoms|pair|sujan|iron|next|bleeding|headache|veekam|vaapu|phula|ooppu)|$)/i;
   var m2 = normalized.match(spk);
   if (m2) {
     var sv = parseSpokenNumber(m2[1].trim(), language);
@@ -500,34 +722,34 @@ function detectIntent(text) {
   var lower = text.toLowerCase().trim();
 
   /* Confirm */
-  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|aama|howdu|athe|hoy|ji|achha|hau|ho)(\s|$|,|\.)/i.test(lower) ||
-      ["haan","yes","confirm","sahi hai","sarigga undi","sari","aama","howdu","athe","hoy","ji haan","ha ji","thik ache","barabar","hau","ji"].indexOf(lower) >= 0) {
+  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|aama|howdu|athe|hoy|ji|achha|hau|ho|han|shari)(\s|$|,|\.)/i.test(lower) ||
+      ["haan","yes","confirm","sahi hai","sarigga undi","sari","aama","howdu","athe","hoy","ji haan","ha ji","thik ache","barabar","hau","ji","thik chha"].indexOf(lower) >= 0) {
     return { type:"CONFIRM" };
   }
 
   /* Reject / correction */
-  if (/^(nahi|nhi|no|galat|wrong|reject|illa|illaai|beda|alla|na|naa|nei|nako|nahin|nai|kharab)[\s,]/i.test(lower) ||
-      ["nahi","no","illa","beda","alla","nako","nei"].indexOf(lower) >= 0) {
+  if (/^(nahi|nhi|no|galat|wrong|reject|illa|illaai|beda|alla|na|naa|nei|nako|nahin|nai|kharab|nohoi)[\s,]/i.test(lower) ||
+      ["nahi","no","illa","beda","alla","nako","nei","nohoi"].indexOf(lower) >= 0) {
     var bp = extractBP(text);
     if (bp) return { type:"EDIT_FIELD", field:"bp", value:bp };
     return { type:"REJECT" };
   }
 
   /* Edit field */
-  if (/(?:badlo|change|update|correct|edit|modify|maarthu|maarpu|maatru|badla|sudhaaro|theek karo)/i.test(lower)) {
+  if (/(?:badlo|change|update|correct|edit|modify|maarthu|maarpu|maatru|badla|badlao|badalantu|badalisu|badalnu|xoloni|maattuka|tabdeel|sudhaaro|theek karo)/i.test(lower)) {
     var bp2 = extractBP(text);
     if (bp2) return { type:"EDIT_FIELD", field:"bp", value:bp2 };
     return { type:"EDIT_VOICE" };
   }
 
   /* PHC SMS */
-  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu|anuppu|kalisu)/i.test(lower)) {
-    if (/(?:haan|yes|bhejo|send|ok|pampu|anuppu|kalisu|hau|howdu|aama)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
+  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu|anuppu|kalisu|patha|pothia)/i.test(lower)) {
+    if (/(?:haan|yes|bhejo|send|ok|pampu|anuppu|kalisu|hau|howdu|aama|hoy)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
     return { type:"PHC_SMS" };
   }
 
   /* Daily summary */
-  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|innaiku|ee\s*roju|ivattu|innu|aajker|aajche)/i.test(lower)) {
+  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|innaiku|ee\s*roju|ivattu|innu|aajker|aajche|ajir|aajira|aaja)/i.test(lower)) {
     return { type:"DAILY_SUMMARY" };
   }
   return null;
@@ -710,6 +932,7 @@ if (typeof module !== "undefined" && module.exports) {
     generateReadback: generateReadback,
     generatePHCSMS: generatePHCSMS,
     getLangTexts: getLangTexts,
+    LANG_TEXTS: LANG_TEXTS,
     exportPoshanCSV: exportPoshanCSV,
     exportABDMFHIR: exportABDMFHIR,
     SEED_PATIENTS: SEED_PATIENTS,
