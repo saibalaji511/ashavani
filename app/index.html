@@ -20,20 +20,9 @@
     <h1>🎙️ AshaVani</h1>
     <div class="header-right">
       <select id="lang-select" aria-label="Language">
-        <option value="hinglish">हिंदी (Hindi)</option>
-        <option value="banglish">বাংলা (Bengali)</option>
-        <option value="minglish">मराठी (Marathi)</option>
-        <option value="tenglish">తెలుగు (Telugu)</option>
-        <option value="tanglish">தமிழ் (Tamil)</option>
-        <option value="ginglish">ગુજરાતી (Gujarati)</option>
-        <option value="urdish">اردو (Urdu)</option>
-        <option value="kanglish">ಕನ್ನಡ (Kannada)</option>
-        <option value="odinglish">ଓଡ଼ିଆ (Odia)</option>
-        <option value="manglish">മലയാളം (Malayalam)</option>
-        <option value="punglish">ਪੰਜਾਬੀ (Punjabi)</option>
-        <option value="axomish">অসমীয়া (Assamese)</option>
-        <option value="nepali">नेपाली (Nepali)</option>
-        <option value="english">English (India)</option>
+        <option value="hinglish">हिंदी / Hinglish</option>
+        <option value="tenglish">తెలుగు / Tenglish</option>
+        <option value="english">English</option>
       </select>
       <span id="online-badge" class="online-badge">Online</span>
       <button id="btn-settings" aria-label="Settings">⚙️</button>
@@ -69,7 +58,7 @@
 
     <!-- Transcript preview -->
     <div class="transcript-box" id="transcript-box" style="display:none;">
-      <div class="label">Transcript</div>
+      <div class="label" id="transcript-label">Transcript</div>
       <div id="transcript-text"></div>
     </div>
 
@@ -109,22 +98,22 @@
   <!-- Drafts tab -->
   <div class="tab-panel main-content" id="tab-drafts">
     <div class="visits-section">
-      <h3>Drafts</h3>
+      <h3 id="drafts-heading">Drafts</h3>
       <div id="drafts-list">
-        <div class="empty-state"><p>No drafts saved</p></div>
+        <div class="empty-state"><p id="no-drafts-text">No drafts saved</p></div>
       </div>
     </div>
   </div>
 
   <!-- Disclaimer footer -->
   <div class="disclaimer">
-    <p>Records &amp; flags for PHC doctor review only. Not a medical diagnosis.</p>
+    <p id="disclaimer-text">Records &amp; flags for PHC doctor review only. Not a medical diagnosis.</p>
   </div>
 
   <!-- Review bottom sheet -->
   <div class="overlay" id="review-overlay"></div>
   <div class="review-sheet" id="review-sheet" role="dialog" aria-modal="true" aria-label="Review visit">
-    <h2>Review Visit</h2>
+    <h2 id="review-heading">Review Visit</h2>
     <div id="review-fields"></div>
     <div id="review-risk-banner"></div>
     <div class="review-actions" id="review-actions">
@@ -151,19 +140,19 @@
     <div class="modal-bg" id="manual-modal-bg"></div>
     <div class="modal-body">
       <button class="modal-close" id="manual-close" aria-label="Close manual entry">✕</button>
-      <h2>Manual Entry</h2>
-      <div class="form-group"><label for="m-name">Name</label><input id="m-name" type="text" placeholder="e.g. Sunita Devi"></div>
+      <h2 id="manual-heading">Manual Entry</h2>
+      <div class="form-group"><label id="m-name-label" for="m-name">Name</label><input id="m-name" type="text" placeholder="e.g. Sunita Devi"></div>
       <div class="form-row">
-        <div class="form-group"><label for="m-ward">Ward</label><input id="m-ward" type="number" placeholder="4"></div>
-        <div class="form-group"><label for="m-gest">Months</label><input id="m-gest" type="number" placeholder="7"></div>
+        <div class="form-group"><label id="m-ward-label" for="m-ward">Ward</label><input id="m-ward" type="number" placeholder="4"></div>
+        <div class="form-group"><label id="m-gest-label" for="m-gest">Months</label><input id="m-gest" type="number" placeholder="7"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label for="m-sys">BP Systolic</label><input id="m-sys" type="number" placeholder="120"></div>
-        <div class="form-group"><label for="m-dia">BP Diastolic</label><input id="m-dia" type="number" placeholder="80"></div>
+        <div class="form-group"><label id="m-sys-label" for="m-sys">BP Systolic</label><input id="m-sys" type="number" placeholder="120"></div>
+        <div class="form-group"><label id="m-dia-label" for="m-dia">BP Diastolic</label><input id="m-dia" type="number" placeholder="80"></div>
       </div>
-      <div class="form-group"><label for="m-symptoms">Symptoms</label><input id="m-symptoms" type="text" placeholder="sujan, bukhar"></div>
-      <div class="form-group"><label for="m-actions">Actions</label><input id="m-actions" type="text" placeholder="iron tablets de di"></div>
-      <div class="form-group"><label for="m-next">Next Visit</label><input id="m-next" type="date"></div>
+      <div class="form-group"><label id="m-symptoms-label" for="m-symptoms">Symptoms</label><input id="m-symptoms" type="text" placeholder="sujan, bukhar"></div>
+      <div class="form-group"><label id="m-actions-label" for="m-actions">Actions</label><input id="m-actions" type="text" placeholder="iron tablets de di"></div>
+      <div class="form-group"><label id="m-next-label" for="m-next">Next Visit</label><input id="m-next" type="date"></div>
       <button class="btn-primary" id="btn-manual-save" aria-label="Save manual visit">Save</button>
     </div>
   </div>
@@ -173,7 +162,7 @@
     <div class="modal-bg" id="sms-modal-bg"></div>
     <div class="modal-body">
       <button class="modal-close" id="sms-close" aria-label="Close SMS preview">✕</button>
-      <h2>PHC Doctor SMS (Demo)</h2>
+      <h2 id="sms-heading">PHC Doctor SMS (Demo)</h2>
       <div class="sms-preview" id="sms-preview"></div>
       <div class="summary-actions">
         <button id="btn-sms-open" aria-label="Open in SMS app">📱 Open SMS App</button>
@@ -187,8 +176,8 @@
     <div class="modal-bg" id="settings-modal-bg"></div>
     <div class="modal-body">
       <button class="modal-close" id="settings-close" aria-label="Close settings">✕</button>
-      <h2>Settings</h2>
-      <h3 style="font-size:13px;color:var(--slate-600);margin-bottom:8px;">Voice Provider</h3>
+      <h2 id="settings-heading">Settings</h2>
+      <h3 id="settings-provider-heading" style="font-size:13px;color:var(--slate-600);margin-bottom:8px;">Voice Provider</h3>
       <div class="provider-card">
         <div class="name">Local Mode (Web Speech API)</div>
         <div class="status status-active">Active — No keys needed</div>
@@ -204,7 +193,7 @@
       <hr style="margin:14px 0;border:none;border-top:1px solid var(--slate-200);">
       <label class="settings-check-label" for="sim-offline">
         <input type="checkbox" id="sim-offline" aria-label="Simulate Offline" style="width:20px;height:20px;">
-        Simulate Offline
+        <span id="sim-offline-text">Simulate Offline</span>
       </label>
     </div>
   </div>

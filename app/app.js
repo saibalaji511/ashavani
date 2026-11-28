@@ -31,12 +31,15 @@
   var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   var LANG_MAP = {
-    hinglish:"hi-IN", banglish:"bn-IN", minglish:"mr-IN",
-    tenglish:"te-IN", tanglish:"ta-IN", ginglish:"gu-IN",
-    urdish:"ur-IN", kanglish:"kn-IN", odinglish:"or-IN",
-    manglish:"ml-IN", punglish:"pa-IN", axomish:"as-IN",
-    nepali:"ne-IN", english:"en-IN"
+    hinglish:"hi-IN",
+    tenglish:"te-IN",
+    english:"en-IN"
   };
+
+  function errText() {
+    var t = getLangTexts(language);
+    return t.errors || {};
+  }
 
   /* ── Friendly error banner ─────────────────────────────────── */
 
@@ -58,7 +61,13 @@
 
   /* ── Storage helpers (backed by Storage module) ────────────── */
 
-  Storage.onError = function (msg) { showError(msg); };
+  Storage.onError = function (msg, code) {
+    var e = errText();
+    if (code === "write_failed" && e.storageWriteFailed) { showError(e.storageWriteFailed); return; }
+    if (code === "corrupt" && e.storageCorrupt) { showError(e.storageCorrupt); return; }
+    if (code === "blocked" && e.storageBlocked) { showError(e.storageBlocked); return; }
+    showError(msg);
+  };
 
   function loadVisits() { visits = Storage.loadVisits(); }
   function saveVisits() { return Storage.saveVisits(visits); }
@@ -77,12 +86,13 @@
 
   function updateOnlineBadge() {
     var badge = document.getElementById("online-badge");
+    var t = getLangTexts(language);
     if (isEffectivelyOnline()) {
       badge.className = "online-badge";
-      badge.textContent = "Online";
+      badge.textContent = t.onlineStatus || "Online";
     } else {
       badge.className = "offline-badge";
-      badge.textContent = "Offline";
+      badge.textContent = t.offlineStatus || "Offline";
     }
   }
 
@@ -108,23 +118,23 @@
     list.innerHTML = todayVisits.slice().reverse().map(function(v) {
       var cls = v.high_risk_flag ? "visit-card high-risk" : "visit-card routine";
       var badge = v.high_risk_flag
-        ? '<span class="badge badge-highrisk">High-Risk</span>'
-        : '<span class="badge badge-routine">Routine</span>';
+        ? '<span class="badge badge-highrisk">' + esc(t.badgeHighRisk || "High-Risk") + '</span>'
+        : '<span class="badge badge-routine">' + esc(t.badgeRoutine || "Routine") + '</span>';
       var syncCls = v.sync_status === "synced" ? "sync-badge sync-synced" : "sync-badge sync-offline";
-      var syncLabel = v.sync_status === "synced" ? "✓ Synced (Demo)" : "⏳ Waiting to sync (Demo)";
-      var smsBadge = v.phc_sms_sent ? '<span class="sms-badge">SMS Sent</span>' : '';
+      var syncLabel = v.sync_status === "synced" ? (t.syncSynced || "✓ Synced (Demo)") : (t.syncOffline || "⏳ Waiting to sync (Demo)");
+      var smsBadge = v.phc_sms_sent ? '<span class="sms-badge">' + esc(t.smsSentBadge || "SMS Sent") + '</span>' : '';
       var alertLine = v.alert_reason ? '<div class="alert-reason">⚠ ' + esc(v.alert_reason) + '</div>' : '';
       var sympLine = (v.symptoms && v.symptoms.length) ? '<div style="font-size:12px">' + esc(v.symptoms.join(", ")) + '</div>' : '';
 
       return '<div class="' + cls + '" data-id="' + v.id + '">' +
         '<div class="name">' + esc(v.name || "Unknown") + ' ' + badge + '</div>' +
-        '<div class="details">Ward ' + (v.ward||"?") + ' • ' + (v.gestation_months||"?") + ' months • BP ' + (v.bp_systolic||"?") + '/' + (v.bp_diastolic||"?") + '</div>' +
+        '<div class="details">Ward ' + (v.ward||"?") + ' • ' + (v.gestation_months||"?") + ' ' + esc(t.gestUnit || "months") + ' • BP ' + (v.bp_systolic||"?") + '/' + (v.bp_diastolic||"?") + '</div>' +
         sympLine + alertLine +
         '<div class="card-footer">' +
-          '<div><span class="' + syncCls + '">' + syncLabel + '</span> ' + smsBadge + '</div>' +
+          '<div><span class="' + syncCls + '">' + esc(syncLabel) + '</span> ' + smsBadge + '</div>' +
           '<div class="card-actions">' +
-            '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" aria-label="Mark entered in government app for ' + esc(v.name || "visit") + '" ' + (v.gov_app_entered ? "checked" : "") + '> Gov App</label>' +
-            '<button class="btn-copy" data-id="' + v.id + '" aria-label="Copy visit summary for ' + esc(v.name || "visit") + '">📋 Copy</button>' +
+            '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" aria-label="Mark entered in government app for ' + esc(v.name || "visit") + '" ' + (v.gov_app_entered ? "checked" : "") + '> ' + esc(t.govAppLabel || "Gov App") + '</label>' +
+            '<button class="btn-copy" data-id="' + v.id + '" aria-label="Copy visit summary for ' + esc(v.name || "visit") + '">' + esc(t.copyBtn || "📋 Copy") + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -141,20 +151,21 @@
 
   function renderDrafts() {
     loadDrafts();
+    var t = getLangTexts(language);
     var list = document.getElementById("drafts-list");
     if (drafts.length === 0) {
-      list.innerHTML = '<div class="empty-state"><p>No drafts saved</p></div>';
+      list.innerHTML = '<div class="empty-state"><p id="no-drafts-text">' + esc(t.noDrafts || "No drafts saved") + '</p></div>';
       return;
     }
     list.innerHTML = drafts.map(function(d, idx) {
       var dName = esc(d.name || "Unknown");
       return '<div class="draft-card">' +
-        '<span class="badge-draft">Draft</span>' +
+        '<span class="badge-draft">' + esc(t.badgeDraft || "Draft") + '</span>' +
         '<button class="btn-delete-draft" data-idx="' + idx + '" aria-label="Delete draft for ' + dName + '">✕</button>' +
         '<div class="details" style="margin-top:6px">' +
           dName + ' • Ward ' + (d.ward||"?") + ' • BP ' + (d.bp_systolic||"?") + '/' + (d.bp_diastolic||"?") +
         '</div>' +
-        '<button class="btn-resume-draft" data-idx="' + idx + '" aria-label="Resume and edit draft for ' + dName + '">Resume & Edit</button>' +
+        '<button class="btn-resume-draft" data-idx="' + idx + '" aria-label="Resume and edit draft for ' + dName + '">' + esc(t.resumeDraftBtn || "Resume & Edit") + '</button>' +
       '</div>';
     }).join("");
 
@@ -182,23 +193,25 @@
   function copyVisit(id) {
     var v = visits.find(function(x){ return x.id === id; });
     if (!v) return;
+    var t = getLangTexts(language);
+    var e = t.errors || {};
     var text = (v.name||"N/A") + " | Ward " + (v.ward||"?") + " | " + (v.gestation_months||"?") + "mo | BP " +
       (v.bp_systolic||"?") + "/" + (v.bp_diastolic||"?") + " | " + ((v.symptoms||[]).join(", ")||"None") +
       " | " + ((v.actions||[]).join(", ")||"None") + " | Next: " + (v.next_visit||"TBD") +
       (v.high_risk_flag ? " | ⚠️ " + v.alert_reason : "");
     if (!navigator.clipboard || !navigator.clipboard.writeText) {
-      showError("Copy not supported on this browser. Please select text manually.");
+      showError(e.clipboardUnsupported || "Copy not supported on this browser. Please select text manually.");
       return;
     }
     try {
       navigator.clipboard.writeText(text).then(function() {
         var btn = document.querySelector('.btn-copy[data-id="' + id + '"]');
-        if (btn) { btn.textContent = "✓ Copied"; setTimeout(function(){ btn.textContent = "📋 Copy"; }, 1500); }
+        if (btn) { btn.textContent = t.copiedBtn || "✓ Copied"; setTimeout(function(){ btn.textContent = t.copyBtn || "📋 Copy"; }, 1500); }
       }).catch(function() {
-        showError("Could not copy visit text. Please check browser permissions.");
+        showError(e.clipboardFailed || "Could not copy visit text. Please check browser permissions.");
       });
     } catch (clipErr) {
-      showError("Could not copy visit text. Please select text manually.");
+      showError(e.clipboardUnsupported || "Could not copy visit text. Please select text manually.");
     }
   }
 
@@ -216,13 +229,14 @@
   /* ── Voice: start / stop ───────────────────────────────────── */
 
   function startListening() {
+    var e = errText();
     if (!SpeechRecognition) {
-      showError("Voice recognition is not supported in this browser. Type your visit note below.");
+      showError(e.speechUnsupported || "Voice recognition is not supported in this browser. Type your visit note below.");
       showQuickInput();
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showError("Microphone access is unavailable here. Please type your visit note below.");
+      showError(e.micUnavailable || "Microphone access is unavailable here. Please type your visit note below.");
       showQuickInput();
       return;
     }
@@ -257,7 +271,7 @@
         recognition.maxAlternatives = 3;
       } catch (recErr) {
         stopMedia();
-        showError("Could not initialize speech recognition. Please type your visit note.");
+        showError(errText().recInitFailed || "Could not initialize speech recognition. Please type your visit note.");
         showQuickInput();
         return;
       }
@@ -265,11 +279,11 @@
       var finalText = "";
       var bestConf = 0;
 
-      recognition.onresult = function(e) {
+      recognition.onresult = function(ev) {
         try {
           var interim = "";
-          for (var i = e.resultIndex; i < e.results.length; i++) {
-            var r = e.results[i];
+          for (var i = ev.resultIndex; i < ev.results.length; i++) {
+            var r = ev.results[i];
             if (r.isFinal) { finalText += r[0].transcript + " "; bestConf = Math.max(bestConf, r[0].confidence || 0); }
             else { interim += r[0].transcript; }
           }
@@ -293,20 +307,21 @@
         isListening = false;
         updateMicUI();
         stopMedia();
+        var err = errText();
         var errCode = ev && ev.error ? ev.error : "unknown";
         if (errCode === "not-allowed" || errCode === "service-not-allowed") {
-          showError("Microphone permission denied. Please allow mic access or type below.");
+          showError(err.recPermissionDenied || "Microphone permission denied. Please allow mic access or type below.");
           showQuickInput();
         } else if (errCode === "audio-capture") {
-          showError("No microphone found. Please check your device or type below.");
+          showError(err.recNoMic || "No microphone found. Please check your device or type below.");
           showQuickInput();
         } else if (errCode === "network") {
-          showError("Speech recognition needs network on this device. Please type your note below.");
+          showError(err.recNetwork || "Speech recognition needs network on this device. Please type your note below.");
           showQuickInput();
         } else if (errCode === "no-speech") {
-          showError("No speech detected. Tap the mic and speak clearly, or type below.");
+          showError(err.recNoSpeech || "No speech detected. Tap the mic and speak clearly, or type below.");
         } else if (errCode !== "aborted") {
-          showError("Voice capture stopped (" + errCode + "). You can try again or type below.");
+          showError(err.recStopped ? err.recStopped(errCode) : ("Voice capture stopped (" + errCode + "). You can try again or type below."));
         }
       };
 
@@ -320,18 +335,19 @@
         isListening = false;
         updateMicUI();
         stopMedia();
-        showError("Could not start listening. Please try again or type below.");
+        showError(errText().recStartFailed || "Could not start listening. Please try again or type below.");
         showQuickInput();
       }
 
     }).catch(function(err) {
       console.error("Mic error:", err);
+      var errMsgs = errText();
       if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
-        showError("Microphone permission was denied. Please enable it in browser settings or type below.");
+        showError(errMsgs.micDenied || "Microphone permission was denied. Please enable it in browser settings or type below.");
       } else if (err && err.name === "NotFoundError") {
-        showError("No microphone detected on this device. Please type your visit note below.");
+        showError(errMsgs.micNotFound || "No microphone detected on this device. Please type your visit note below.");
       } else {
-        showError("Could not access microphone. Please type your visit note below.");
+        showError(errMsgs.micError || "Could not access microphone. Please type your visit note below.");
       }
       showQuickInput();
     });
@@ -537,7 +553,7 @@
       speak(rb);
     } catch (err) {
       console.error("Transcript processing error:", err);
-      showError("Could not process note. Please try manual entry.");
+      showError(errText().processFailed || "Could not process note. Please try manual entry.");
     }
   }
 
@@ -549,22 +565,23 @@
     var banner = document.getElementById("review-risk-banner");
     var smsBtn = document.getElementById("btn-review-sms");
     var t = getLangTexts(language);
+    var fl = t.fieldLabels || {};
 
     container.innerHTML = [
-      row("Name", fields.name),
-      row("Ward", fields.ward),
-      row("Gestation", fields.gestation_months ? fields.gestation_months + " " + t.gestUnit : null),
-      row("BP", fields.bp_systolic ? fields.bp_systolic + " / " + fields.bp_diastolic : null),
-      row("Symptoms", fields.symptoms && fields.symptoms.length ? fields.symptoms.join(", ") : null),
-      row("Actions", fields.actions && fields.actions.length ? fields.actions.join(", ") : null),
-      row("Next Visit", fields.next_visit)
+      row(fl.name || "Name", fields.name),
+      row(fl.ward || "Ward", fields.ward),
+      row(fl.gestation || "Gestation", fields.gestation_months ? fields.gestation_months + " " + t.gestUnit : null),
+      row(fl.bp || "BP", fields.bp_systolic ? fields.bp_systolic + " / " + fields.bp_diastolic : null),
+      row(fl.symptoms || "Symptoms", fields.symptoms && fields.symptoms.length ? fields.symptoms.join(", ") : null),
+      row(fl.actions || "Actions", fields.actions && fields.actions.length ? fields.actions.join(", ") : null),
+      row(fl.nextVisit || "Next Visit", fields.next_visit)
     ].join("");
 
     if (fields.high_risk_flag) {
       banner.innerHTML = '<div class="risk-banner high">⚠️ ' + esc(fields.alert_reason) + '</div>';
       smsBtn.style.display = "";
     } else {
-      banner.innerHTML = '<div class="risk-banner ok">✓ Routine — No alerts</div>';
+      banner.innerHTML = '<div class="risk-banner ok">' + esc(t.routineBanner || "✓ Routine — No alerts") + '</div>';
       smsBtn.style.display = "none";
     }
 
@@ -612,9 +629,9 @@
 
     document.getElementById("summary-title").textContent = t.summaryTitle;
     document.getElementById("summary-stats").innerHTML =
-      sumRow("Total Visits Today", todayVisits.length) +
-      sumRow("High-Risk Alerts", highRisk.length) +
-      sumRow("Offline Pending (Demo)", offline.length);
+      sumRow(t.totalVisitsLabel || "Total Visits Today", todayVisits.length) +
+      sumRow(t.highRiskAlertsLabel || "High-Risk Alerts", highRisk.length) +
+      sumRow(t.offlinePendingLabel || "Offline Pending (Demo)", offline.length);
 
     document.getElementById("summary-overlay").classList.add("open");
     document.getElementById("summary-drawer").classList.add("open");
@@ -685,21 +702,23 @@
   }
 
   function smsOpen() {
+    var e = errText();
     try {
       var body = encodeURIComponent(generatePHCSMS(smsFields || {}));
       var win = window.open("sms:?body=" + body, "_blank");
       if (!win) {
-        showError("Could not open SMS app automatically. Use Copy & Mark Sent instead.");
+        showError(e.smsOpenBlocked || "Could not open SMS app automatically. Use Copy & Mark Sent instead.");
       }
-    } catch (e) {
-      showError("Could not launch SMS app on this browser. Please copy the SMS text instead.");
+    } catch (err) {
+      showError(e.smsOpenFailed || "Could not launch SMS app on this browser. Please copy the SMS text instead.");
     }
   }
 
   function smsCopy() {
+    var e = errText();
     var text = generatePHCSMS(smsFields || {});
     if (!navigator.clipboard || !navigator.clipboard.writeText) {
-      showError("Copy not supported on this browser. Please copy from the preview box.");
+      showError(e.clipboardUnsupported || "Copy not supported on this browser. Please copy from the preview box.");
       return;
     }
     try {
@@ -711,10 +730,10 @@
         }
         closeSmS();
       }).catch(function() {
-        showError("Could not copy SMS automatically. Please copy from the preview box.");
+        showError(e.smsCopyFailed || "Could not copy SMS automatically. Please copy from the preview box.");
       });
-    } catch (e) {
-      showError("Could not copy SMS automatically. Please copy from the preview box.");
+    } catch (err) {
+      showError(e.smsCopyFailed || "Could not copy SMS automatically. Please copy from the preview box.");
     }
   }
 
@@ -800,23 +819,53 @@
 
   /* ── Update UI strings on language change ──────────────────── */
 
+  function setText(id, val) {
+    if (!val) return;
+    var el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
+
   function updateUIStrings() {
     var t = getLangTexts(language);
-    var helper = document.getElementById("helper-text");
-    var listening = document.getElementById("listening-text");
+    var fl = t.fieldLabels || {};
+    setText("helper-text", t.helperText);
+    setText("listening-text", t.listeningText);
+    setText("type-toggle", t.typeBtn);
+    setText("quick-submit", t.goBtn);
+    setText("transcript-label", t.transcriptLabel);
+    setText("tab-visits-btn", t.visitsTab);
+    setText("tab-drafts-btn", t.draftsTab);
+    setText("drafts-heading", t.draftsTitle);
+    setText("no-drafts-text", t.noDrafts);
+    setText("disclaimer-text", t.disclaimer);
+    setText("review-heading", t.reviewTitle);
+    setText("btn-confirm", t.confirmBtn);
+    setText("btn-reject", t.editBtn);
+    setText("btn-review-sms", t.reviewSmsBtn);
+    setText("btn-export-csv", t.exportCsvBtn);
+    setText("btn-export-fhir", t.exportFhirBtn);
+    setText("btn-close-summary", t.closeBtn);
+    setText("manual-heading", t.manualTitle);
+    setText("m-name-label", fl.name);
+    setText("m-ward-label", fl.ward);
+    setText("m-gest-label", fl.gestation);
+    setText("m-symptoms-label", fl.symptoms);
+    setText("m-actions-label", fl.actions);
+    setText("m-next-label", fl.nextVisit);
+    setText("btn-manual-save", t.saveBtn);
+    setText("sms-heading", t.smsTitle);
+    if (t.smsOpenBtn) setText("btn-sms-open", "📱 " + t.smsOpenBtn);
+    if (t.smsCopyBtn) setText("btn-sms-copy", "📋 " + t.smsCopyBtn);
+    setText("settings-heading", t.settingsTitle);
+    setText("settings-provider-heading", t.voiceProviderTitle);
+    setText("sim-offline-text", t.simOfflineLabel);
+    setText("no-visits-text", t.noVisits);
     var quickInput = document.getElementById("quick-input");
-    var noVisits = document.getElementById("no-visits-text");
-    var manualSave = document.getElementById("btn-manual-save");
-    var smsOpenBtn = document.getElementById("btn-sms-open");
-    var smsCopyBtn = document.getElementById("btn-sms-copy");
-    if (helper) helper.textContent = t.helperText;
-    if (listening) listening.textContent = t.listeningText;
-    if (quickInput) quickInput.placeholder = t.typePrompt;
-    if (noVisits) noVisits.textContent = t.noVisits;
-    if (manualSave) manualSave.textContent = t.saveBtn;
-    if (smsOpenBtn) smsOpenBtn.textContent = "📱 " + t.smsOpenBtn;
-    if (smsCopyBtn) smsCopyBtn.textContent = "📋 " + t.smsCopyBtn;
+    if (quickInput && t.typePrompt) quickInput.placeholder = t.typePrompt;
+    updateOnlineBadge();
     renderVisits();
+    renderDrafts();
+    if (activeReviewFields) showReview(activeReviewFields);
   }
 
   /* ── Sync offline records when back online ─────────────────── */
@@ -900,14 +949,16 @@
     document.getElementById("btn-close-summary").onclick = closeSummary;
     document.getElementById("summary-overlay").onclick = closeSummary;
     document.getElementById("btn-export-csv").onclick = function() {
-      if (!visits.length) { showError("No visits recorded yet to export."); return; }
+      var e = errText();
+      if (!visits.length) { showError(e.noVisitsExport || "No visits recorded yet to export."); return; }
       var res = exportPoshanCSV(visits);
-      if (res && !res.ok) showError("Could not download CSV file: " + res.error);
+      if (res && !res.ok) showError(e.csvFailed ? e.csvFailed(res.error) : ("Could not download CSV file: " + res.error));
     };
     document.getElementById("btn-export-fhir").onclick = function() {
-      if (!visits.length) { showError("No visits recorded yet to export."); return; }
+      var e = errText();
+      if (!visits.length) { showError(e.noVisitsExport || "No visits recorded yet to export."); return; }
       var res = exportABDMFHIR(visits);
-      if (res && !res.ok) showError("Could not download FHIR JSON file: " + res.error);
+      if (res && !res.ok) showError(e.fhirFailed ? e.fhirFailed(res.error) : ("Could not download FHIR JSON file: " + res.error));
     };
 
     /* Manual entry */

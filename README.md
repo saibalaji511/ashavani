@@ -33,6 +33,18 @@ npm test
 
 ---
 
+## Supported Languages
+
+The prototype supports **three languages**:
+
+1. **Hindi / Hinglish** (`hi-IN`)
+2. **Telugu / Tenglish** (`te-IN`)
+3. **English** (`en-IN`)
+
+> **Testing note:** All three languages have been tested on sample sentences only, not on real field audio. In addition, the Telugu UI and readback strings need native-speaker review before field deployment.
+
+---
+
 ## How It Works
 
 ### Step 1 — Capture

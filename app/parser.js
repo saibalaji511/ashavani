@@ -7,52 +7,80 @@
 /* ── Phonetic dictionary (inlined to avoid a fetch) ──────────── */
 
 const DICT = {
-  bp_aliases: ["bee-pee","bee pee","b p","bp","blood pressure","pressure",
-    "raktachap","rakta chap","bipi","raktadaab","raktada oottam",
-    "rakta ottadam","rakt dab","rakto chap","bp reading"],
+  bp_aliases: [
+    "bee-pee","bee pee","b p","bp","blood pressure","pressure",
+    "raktachap","rakta chap","bipi","raktadaab","raktada oottam"
+  ],
   symptoms: {
-    swelling: ["swelling","sujan","sujan hai","pair mein sujan","paer mein sujan",
-      "soojh","sooj","vaapu","kaallu vaapu","foot swelling","edema","paav sujan",
-      "soojan","veekam","kaalu ooppu","phula","pa phula","suj","sooja","phulav",
-      "pairon ki sujan","paer sujan"],
-    bleeding: ["bleeding","blood","khoon","khoon aa raha","raktasrav","rakta strav",
-      "raktam","ratham","raktasravam","rakt srav","rokto","rakta bahuchhi","lahoo"],
-    fits: ["fits","seizure","mirgi","jhatkay","convulsion","fitsu","valippu",
-      "marchu","akdi","kheecha","murchha","kheench","jhatka","dauraa"],
-    blurred_vision: ["dhundhla","dhundhla dikhai","aankhon mein dhundh",
-      "nazar kamzor","blurred vision","chuppu teliyadam ledu","kanapaddam",
-      "paarvai mayangu","kan munde","kazhcha maranjittu","chokh dhundhla",
-      "aankho dhundhlu","nazar dhundla","drishti kamjor"],
-    headache: ["sar dard","sir dard","headache","talaivali","talanopu",
-      "thala vali","tale noovu","thala veddana","matha byatha","doke dukhte",
-      "sir mein dard"],
-    fever: ["bukhar","fever","jvaram","tapam","kaichal","jwara","pani","jor",
-      "jwar","taap","jwor","bukhaar","tap"],
-    weakness: ["kamzori","weakness","balam ledu","balaheenam","durbalata",
-      "asakthi","shakti illai","durbol","nadupu"],
-    nausea: ["ulti","matli","nausea","vomiting","vanti","vaandhi","bomi",
-      "okkardham"],
-    pain: ["dard","noppi","pain","peeda","vali","vedana","novu","byatha",
-      "dukh","betha","takleef"],
-    dizziness: ["chakkar","chakkar aa raha","giddiness","dizziness",
-      "talai suzharchchi","tala tirugudu","sir ghoomna"],
-    breathing_difficulty: ["saans","saans phoolna","breathlessness",
-      "saans ki taklif","moochu irakku","upiribaddakam","dam ghutna"]
+    swelling: [
+      "swelling in both feet","swelling in feet","both feet swelling","both feet swollen",
+      "swollen feet","swollen ankles","ankle swelling","foot swelling","pedal edema",
+      "puffy feet","swelling","edema","sujan","sujan hai","pair mein sujan",
+      "paer mein sujan","pairon ki sujan","paer sujan","paav sujan","soojan",
+      "soojh","sooj","vaapu","kaallu vaapu"
+    ],
+    bleeding: [
+      "vaginal bleeding","heavy bleeding","bleeding","spotting","blood",
+      "khoon","khoon aa raha","raktasrav","rakta strav","raktam","raktasravam"
+    ],
+    fits: [
+      "fits","fit","seizure","seizures","convulsion","convulsions",
+      "mirgi","jhatkay","jhatka","dauraa","fitsu"
+    ],
+    blurred_vision: [
+      "blurred vision","blurry vision","blurring of vision","vision blurred","dim vision",
+      "dhundhla","dhundhla dikhai","aankhon mein dhundh","nazar kamzor","nazar dhundla",
+      "chuppu teliyadam ledu","kanapaddam"
+    ],
+    headache: [
+      "severe headache","headache","head pain","sar dard","sir dard","sir mein dard",
+      "talanopu"
+    ],
+    fever: [
+      "high fever","fever","temperature","bukhar","bukhaar","jvaram","tapam"
+    ],
+    weakness: [
+      "weakness","fatigue","tiredness","kamzori","balam ledu","balaheenam"
+    ],
+    nausea: [
+      "nausea","vomiting","throwing up","morning sickness","ulti","matli","vanti"
+    ],
+    pain: [
+      "abdominal pain","stomach pain","back pain","pain","dard","takleef","noppi"
+    ],
+    dizziness: [
+      "dizziness","dizzy","giddiness","lightheaded","chakkar","chakkar aa raha",
+      "sir ghoomna","tala tirugudu"
+    ],
+    breathing_difficulty: [
+      "breathing difficulty","difficulty breathing","shortness of breath","breathlessness",
+      "saans phoolna","saans ki taklif","saans","dam ghutna","upiribaddakam"
+    ]
   },
   medicines: {
-    "iron tablets": ["iron tablets","iron ki goli","iron goli","laal goli",
-      "ferrous","iron ichanu","iron tablet","iron tab","irumbu maathirai",
-      "iron maathra","loha goli"],
-    "calcium tablets": ["calcium","calcium ki goli","calcium goli",
-      "safed goli","calcium ichanu","calcium tab","calcium maathirai"],
-    "folic acid": ["folic acid","folic","folic ki goli","folic acid tablet"],
-    "IFA tablets": ["IFA","ifa goli","ifa tablets","ifa ki goli","ifa tab"],
-    "deworming": ["deworming","pait ke keede","pet ki goli","krimi nashak",
-      "puzhu marunnu","purugu mandu","hulu matra"],
-    "TT injection": ["TT injection","TT ka teeka","tetanus","TT sui",
-      "tt oosi"],
-    "ORS": ["ORS","oral rehydration","nimbu paani","jeevan amrit",
-      "ors packet"]
+    "iron tablets": [
+      "iron tablets","iron tablet","iron tab","iron pills","iron supplement",
+      "iron ki goli","iron goli","laal goli","ferrous","iron ichanu"
+    ],
+    "calcium tablets": [
+      "calcium tablets","calcium tablet","calcium tab","calcium",
+      "calcium ki goli","calcium goli","safed goli","calcium ichanu"
+    ],
+    "folic acid": [
+      "folic acid tablets","folic acid tablet","folic acid","folic ki goli","folic"
+    ],
+    "IFA tablets": [
+      "ifa tablets","ifa tablet","ifa tab","ifa goli","ifa ki goli","ifa"
+    ],
+    "deworming": [
+      "deworming","albendazole","pait ke keede","pet ki goli","krimi nashak","purugu mandu"
+    ],
+    "TT injection": [
+      "tt injection","tt shot","tetanus toxoid","tetanus","tt ka teeka","tt sui"
+    ],
+    "ORS": [
+      "ors packet","oral rehydration","ors","nimbu paani","jeevan amrit"
+    ]
   },
   spoken_numbers: {
     hindi: {
@@ -76,99 +104,30 @@ const DICT = {
       "nuta nalabhai":140,"nuta yabhai":150,"nuta aravai":160,
       "nuta debbhai":170,"nuta enabhai":180,"nuta tombhai":190
     },
-    tamil: {
-      "onru":1,"irandu":2,"moondru":3,"naangu":4,"ainthu":5,"aaru":6,
-      "ezhu":7,"ettu":8,"onbadhu":9,"patthu":10,"irupadhu":20,
-      "muppadhu":30,"naarpadhu":40,"aimpadhu":50,"nooru":100,
-      "nooru patthu":110,"nooru irupadhu":120,"nooru muppadhu":130,
-      "nooru naarpadhu":140,"nooru aimpadhu":150,"nooru arupadhu":160
-    },
-    kannada: {
-      "ondu":1,"eradu":2,"mooru":3,"naalku":4,"aidu":5,"aaru":6,
-      "eelu":7,"entu":8,"ombattu":9,"hattu":10,"ippattu":20,
-      "moovattu":30,"nalvattu":40,"aivattu":50,"nooru":100,
-      "nooru hattu":110,"nooru ippattu":120,"nooru moovattu":130,
-      "nooru nalvattu":140,"nooru aivattu":150,"nooru aravattu":160
-    },
-    malayalam: {
-      "onnu":1,"randu":2,"moonnu":3,"naalu":4,"anchu":5,"aaru":6,
-      "ezhu":7,"ettu":8,"onpathu":9,"pathu":10,"irupathu":20,
-      "muppathu":30,"naalpathu":40,"ampathu":50,"nooru":100,
-      "nooru pathu":110,"nooru irupathu":120,"nooru muppathu":130,
-      "nooru naalpathu":140,"nooru ampathu":150,"nooru arupathu":160
-    },
-    bengali: {
-      "ek":1,"dui":2,"tin":3,"char":4,"paanch":5,"chhoy":6,"saat":7,
-      "aat":8,"noy":9,"dosh":10,"kuri":20,"tirish":30,"chollish":40,
-      "ponchash":50,"eksho":100,"eksho dosh":110,"eksho kuri":120,
-      "eksho tirish":130,"eksho chollish":140,"eksho ponchash":150,
-      "eksho shaath":160
-    },
-    marathi: {
-      "ek":1,"don":2,"teen":3,"chaar":4,"paach":5,"sahaa":6,"saat":7,
-      "aath":8,"nau":9,"dahaa":10,"vees":20,"tees":30,"chaalis":40,
-      "pannaas":50,"shambhar":100,"shambhar dahaa":110,"shambhar vees":120,
-      "shambhar tees":130,"shambhar chaalis":140,"shambhar pannaas":150,
-      "shambhar saath":160
-    },
-    gujarati: {
-      "ek":1,"be":2,"tran":3,"chaar":4,"paanch":5,"chhah":6,"saat":7,
-      "aath":8,"nav":9,"das":10,"vees":20,"tris":30,"chaalis":40,
-      "pachaas":50,"so":100,"ek so das":110,"ek so vees":120,
-      "ek so tris":130,"ek so chaalis":140,"ek so pachaas":150,
-      "ek so saaith":160
-    },
-    punjabi: {
-      "ikk":1,"do":2,"tinn":3,"chaar":4,"panj":5,"chheh":6,"satt":7,
-      "atth":8,"nau":9,"das":10,"vee":20,"tee":30,"chaali":40,
-      "panjah":50,"sau":100
-    },
-    odia: {
-      "eka":1,"dui":2,"tini":3,"chari":4,"pancha":5,"chha":6,"saata":7,
-      "aatha":8,"naa":9,"dasa":10,"kodie":20,"tirisa":30,"chalisa":40,
-      "panchaasa":50,"saha":100
-    },
-    urdu: {
-      "ek":1,"do":2,"teen":3,"chaar":4,"paanch":5,"chhe":6,"saat":7,
-      "aath":8,"nau":9,"das":10,"bees":20,"tees":30,"chaalis":40,
-      "pachaas":50,"saath":60,"sattar":70,"assi":80,"nawwe":90,"sau":100,
-      "ek sau das":110,"ek sau bees":120,"ek sau tees":130,
-      "ek sau chaalis":140,"ek sau pachaas":150,"ek sau saath":160
-    },
-    assamese: {
-      "ek":1,"dui":2,"tini":3,"sari":4,"paas":5,"soy":6,"haat":7,
-      "aath":8,"no":9,"doh":10,"kuri":20,"tiris":30,"sollis":40,
-      "ponchas":50,"xaa":100,"ek xaa doh":110,"ek xaa kuri":120,
-      "ek xaa tiris":130,"ek xaa sollis":140,"ek xaa ponchas":150,
-      "ek xaa xathi":160
-    },
-    nepali: {
-      "ek":1,"dui":2,"tin":3,"char":4,"panch":5,"chha":6,"saat":7,
-      "aath":8,"nau":9,"das":10,"bis":20,"tis":30,"chalis":40,
-      "pachas":50,"saya":100,"ek saya das":110,"ek saya bis":120,
-      "ek saya tis":130,"ek saya chalis":140,"ek saya pachas":150,
-      "ek saya sathi":160
+    english: {
+      "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,
+      "eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,
+      "first":1,"second":2,"third":3,"fourth":4,"fifth":5,"sixth":6,
+      "seventh":7,"eighth":8,"ninth":9,"tenth":10,
+      "twenty":20,"thirty":30,"forty":40,"fifty":50,"sixty":60,
+      "seventy":70,"eighty":80,"eighty five":85,"ninety":90,"ninety five":95,
+      "hundred":100,"one hundred":100,
+      "one ten":110,"one twenty":120,"one thirty":130,"one forty":140,
+      "one forty five":145,"one fifty":150,"one sixty":160,"one seventy":170,
+      "one eighty":180,"one ninety":190,
+      "one hundred ten":110,"one hundred twenty":120,"one hundred thirty":130,
+      "one hundred forty":140,"one hundred forty five":145,"one hundred fifty":150,
+      "one hundred sixty":160,"one hundred seventy":170,"one hundred eighty":180,
+      "one hundred ninety":190,"two hundred":200
     }
   },
   weekdays: {
-    hindi:    { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday" },
-    telugu:   { somavaram:"Monday",mangalavaram:"Tuesday",budhavaram:"Wednesday",guruvaram:"Thursday",sukravaram:"Friday",sanivaram:"Saturday",adivaram:"Sunday" },
-    tamil:    { thingal:"Monday",chevvai:"Tuesday",budhan:"Wednesday",viyazhan:"Thursday",velli:"Friday",sani:"Saturday",nyaayiru:"Sunday" },
-    kannada:  { somavaara:"Monday",mangalavaara:"Tuesday",budhavaara:"Wednesday",guruvaara:"Thursday",shukravaara:"Friday",shanivaara:"Saturday",bhanuvaara:"Sunday" },
-    malayalam:{ thingal:"Monday",chovva:"Tuesday",budhan:"Wednesday",vyaazham:"Thursday",velli:"Friday",shani:"Saturday",njayar:"Sunday" },
-    bengali:  { shombar:"Monday",mongolbar:"Tuesday",budhbar:"Wednesday",brihoshpotibar:"Thursday",shukrobar:"Friday",shonibar:"Saturday",robibar:"Sunday" },
-    marathi:  { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday" },
-    gujarati: { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday" },
-    punjabi:  { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",veervaar:"Thursday",shukarvaar:"Friday",shanivaar:"Saturday",etvaar:"Sunday" },
-    odia:     { sombaar:"Monday",mangalbaar:"Tuesday",budhbaar:"Wednesday",gurubaar:"Thursday",shukrabaar:"Friday",shanibaar:"Saturday",rabibaar:"Sunday" },
-    urdu:     { peer:"Monday",mangal:"Tuesday",budh:"Wednesday",jumeraat:"Thursday",jumma:"Friday",hafta:"Saturday",itwaar:"Sunday" },
-    assamese: { xombar:"Monday",mongolbar:"Tuesday",budhbar:"Wednesday",brihospotibar:"Thursday",xukrobar:"Friday",xonibar:"Saturday",deobar:"Sunday" },
-    nepali:   { sombar:"Monday",mangalbar:"Tuesday",budhbar:"Wednesday",bihibar:"Thursday",shukrabar:"Friday",shanibar:"Saturday",aitabar:"Sunday" },
-    english:  { monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday",saturday:"Saturday",sunday:"Sunday" }
+    hindi:   { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday" },
+    telugu:  { somavaram:"Monday",mangalavaram:"Tuesday",budhavaram:"Wednesday",guruvaram:"Thursday",sukravaram:"Friday",sanivaram:"Saturday",adivaram:"Sunday" },
+    english: { monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday",saturday:"Saturday",sunday:"Sunday" }
   },
   gestation_aliases: [
-    "month","mahina","mahine","maah","masam","nelalu","week","hafta",
-    "hafte","vaaraalu","maatham","thingal","maasa","maasam","mash","maas","mahino"
+    "months","month","mahina","mahine","maah","nelalu","weeks","week","hafta","hafte","vaaraalu"
   ],
   filler_words: [
     "uh","um","matlab","toh","na","like","actually","basically",
@@ -193,9 +152,53 @@ const LANG_TEXTS = {
     confirmBtn:'Confirm ("Haan")', editBtn:'Edit ("Badlo")',
     helperText:"Bol kar darj karein", listeningText:"Sun rahi hoon…",
     todayVisits:"Aaj Ki Visits", noVisits:"Abhi tak koi visit record nahi hui",
-    typePrompt:"Type karein…", saveBtn:"Save Karein",
-    summaryTitle:"Aaj Ka Summary", smsOpenBtn:"SMS App Mein Kholein",
-    smsCopyBtn:'Copy & Mark Bheja'
+    typePrompt:"Type karein…", typeBtn:"⌨️ Type karein", goBtn:"Bhejo",
+    saveBtn:"Save Karein", closeBtn:"Band Karein",
+    summaryTitle:"Aaj Ka Summary", totalVisitsLabel:"Aaj Ki Kul Visits",
+    highRiskAlertsLabel:"High-Risk Alerts", offlinePendingLabel:"Offline Pending (Demo)",
+    exportCsvBtn:"📊 CSV (Demo)", exportFhirBtn:"🏥 FHIR JSON (Demo)",
+    smsOpenBtn:"SMS App Mein Kholein", smsCopyBtn:"Copy & Mark Bheja",
+    reviewTitle:"Visit Check Karein", reviewSmsBtn:"📱 PHC Doctor ko SMS",
+    routineBanner:"✓ Routine — Koi alert nahi",
+    manualTitle:"Haath Se Darj Karein", smsTitle:"PHC Doctor SMS (Demo)",
+    settingsTitle:"Settings", voiceProviderTitle:"Voice Provider",
+    simOfflineLabel:"Offline Mode Test Karein",
+    visitsTab:"Visits", draftsTab:"Drafts", draftsTitle:"Drafts",
+    noDrafts:"Abhi koi draft save nahi hai", resumeDraftBtn:"Aage Badho & Edit Karein",
+    onlineStatus:"Online", offlineStatus:"Offline",
+    badgeHighRisk:"High-Risk", badgeRoutine:"Routine", badgeDraft:"Draft",
+    syncSynced:"✓ Synced (Demo)", syncOffline:"⏳ Sync Baki (Demo)",
+    smsSentBadge:"SMS Bheja", govAppLabel:"Gov App",
+    copyBtn:"📋 Copy", copiedBtn:"✓ Copied",
+    transcriptLabel:"Jo Suna Gaya",
+    disclaimer:"Sirf PHC doctor review ke liye record aur alert. Yeh medical diagnosis nahi hai.",
+    fieldLabels:{ name:"Naam", ward:"Ward", gestation:"Mahina", bp:"BP", symptoms:"Lakshan", actions:"Ilaj / Goli", nextVisit:"Agla Visit" },
+    errors:{
+      clipboardUnsupported:"Is browser mein copy support nahi hai. Text khud select karke copy karein.",
+      clipboardFailed:"Visit text copy nahi ho paya. Browser permission check karein.",
+      speechUnsupported:"Voice recognition is browser mein supported nahi hai. Neeche visit note type karein.",
+      micUnavailable:"Yahan microphone available nahi hai. Neeche visit note type karein.",
+      micDenied:"Microphone permission was denied. Browser settings mein allow karein ya neeche type karein.",
+      micNotFound:"Is device par koi microphone nahi mila. Neeche visit note type karein.",
+      micError:"Microphone shuru nahi ho paya. Neeche visit note type karein.",
+      recInitFailed:"Speech recognition shuru nahi ho payi. Neeche visit note type karein.",
+      recPermissionDenied:"Microphone permission denied ho gayi. Mic allow karein ya neeche type karein.",
+      recNoMic:"Koi microphone nahi mila. Device check karein ya neeche type karein.",
+      recNetwork:"Voice recognition ke liye network chahiye. Neeche note type karein.",
+      recNoSpeech:"Koi aawaz nahi sunai di. Mic dabakar saaf bolein ya neeche type karein.",
+      recStopped:code=>`Voice capture ruk gaya (${code}). Dubara koshish karein ya neeche type karein.`,
+      recStartFailed:"Sunna shuru nahi ho paya. Dubara koshish karein ya neeche type karein.",
+      processFailed:"Note samajh nahi aaya. Manual entry se darj karein.",
+      smsOpenBlocked:"SMS app apne aap nahi khul paya. Copy & Mark Bheja button use karein.",
+      smsOpenFailed:"Is browser mein SMS app nahi khula. SMS text copy karein.",
+      smsCopyFailed:"Copy SMS apne aap nahi ho paya. Preview box se copy karein.",
+      noVisitsExport:"Export karne ke liye abhi koi visits record nahi hain.",
+      csvFailed:err=>`CSV file download nahi ho payi: ${err}`,
+      fhirFailed:err=>`FHIR JSON file download nahi ho payi: ${err}`,
+      storageWriteFailed:"Phone storage mein data save nahi ho paya. Visits export karein ya space khaali karein.",
+      storageCorrupt:"Purana storage data kharab tha, isliye reset kar diya gaya hai.",
+      storageBlocked:"Browser settings ne phone storage block kar rakha hai."
+    }
   },
   tenglish: {
     gestUnit:"nelalu", confirmQ:"Sarigga undi na?", nextVisit:"tarvata visit",
@@ -205,213 +208,59 @@ const LANG_TEXTS = {
     smsDecline:"Sare, record high-risk list lo save chesanu.",
     bpUpdate:(s,d)=>`BP ${s} by ${d} update chesanu.`,
     alertRemoved:"Alert teesivesanu.", saveQ:"Save cheyyala?",
-    noiseWarn:"Chuttupakkala shaddham ekkuva undi.",
+    noiseWarn:"Chuttupakkala shaddham ekkuva undi. Phone daggara petti peru mariyu BP malli cheppandi.",
     offlineSave:"Network ledu, record phone lo surakshitam ga save ayyindi.",
     summary:(t,h)=>`Ee roju ${t} visits record ayyayi, ${h} high-risk alerts unnay.`,
     confirmBtn:'Confirm ("Avunu")', editBtn:'Edit ("Maarpu")',
     helperText:"Maatladi save cheyyandi", listeningText:"Vintunna…",
     todayVisits:"Ee Roju Visits", noVisits:"Visits inkaa record avvaledu",
-    typePrompt:"Type cheyyandi…", saveBtn:"Save Cheyyandi",
-    summaryTitle:"Ee Roju Summary", smsOpenBtn:"SMS App lo Open Cheyyandi",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  banglish: {
-    gestUnit:"maas", confirmQ:"Thik ache?", nextVisit:"porer visit",
-    riskSuffix:"karone high-risk alert dewa hoyeche.",
-    saveConfirm:"Record save hoyeche. PHC doctor ke SMS pathabo?",
-    smsConfirm:n=>`PHC doctor ke ${n}-er high-risk SMS pathano hoyeche.`,
-    smsDecline:"Thik ache, record high-risk list-e save ache.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kora hoyeche.`,
-    alertRemoved:"Alert shorano hoyeche.", saveQ:"Save korbo?",
-    noiseWarn:"Aash-paash khub shobdo. Phone kache ene naam ar BP abar bolun.",
-    offlineSave:"Network nei, record phone-e surakshit save ache.",
-    summary:(t,h)=>`Aaj ${t} visits record hoyeche, ${h} high-risk alert ache.`,
-    confirmBtn:'Confirm ("Haan")', editBtn:'Edit ("Badlao")',
-    helperText:"Bole record korun", listeningText:"Shunchi…",
-    todayVisits:"Aajker Visits", noVisits:"Ekhono kono visit record hoyni",
-    typePrompt:"Type korun…", saveBtn:"Save Korun",
-    summaryTitle:"Aajker Summary", smsOpenBtn:"SMS App-e Khulun",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  minglish: {
-    gestUnit:"mahina", confirmQ:"Barobar ahe ka?", nextVisit:"pudhil visit",
-    riskSuffix:"mule high-risk alert lavla ahe.",
-    saveConfirm:"Record save jhala. PHC doctor na SMS pathvu ka?",
-    smsConfirm:n=>`PHC doctor na ${n} cha high-risk SMS pathavla.`,
-    smsDecline:"Theek ahe, record high-risk yadit save ahe.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kela.`,
-    alertRemoved:"Alert kadhla ahe.", saveQ:"Save karu ka?",
-    noiseWarn:"Aaspaas khup awaj ahe. Phone javal aanun naav ani BP punha sanga.",
-    offlineSave:"Network nahi, record phone madhe surakshit ahe.",
-    summary:(t,h)=>`Aaj ${t} visits nondalya, ${h} high-risk alert ahet.`,
-    confirmBtn:'Confirm ("Ho")', editBtn:'Edit ("Badla")',
-    helperText:"Bolun nond kara", listeningText:"Aikat ahe…",
-    todayVisits:"Aajchya Visits", noVisits:"Ajun ekahi visit nondli nahi",
-    typePrompt:"Type kara…", saveBtn:"Save Kara",
-    summaryTitle:"Aajcha Summary", smsOpenBtn:"SMS App Madhe Ughada",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  tanglish: {
-    gestUnit:"maatham", confirmQ:"Sariyaa irukkaa?", nextVisit:"adutha visit",
-    riskSuffix:"kaaranamaaga high-risk alert podappattullathu.",
-    saveConfirm:"Record save aayiduchu. PHC doctor-kku SMS anuppava?",
-    smsConfirm:n=>`PHC doctor-kku ${n} high-risk SMS anuppappattathu.`,
-    smsDecline:"Sari, record high-risk pattiyalil save ullathu.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update seyyappattathu.`,
-    alertRemoved:"Alert neekkappattathu.", saveQ:"Save seyyava?",
-    noiseWarn:"Sutrilum sattham athigam. Phone arugil kondu vandhu peyar matrum BP meendum sollungal.",
-    offlineSave:"Network illai, record phone-il paathukaappaaga ullathu.",
-    summary:(t,h)=>`Inru ${t} visits pathivu seyyappattana, ${h} high-risk alert ullathu.`,
-    confirmBtn:'Confirm ("Aama")', editBtn:'Edit ("Maatru")',
-    helperText:"Pesi pathivu seyyungal", listeningText:"Ketkiren…",
-    todayVisits:"Inraiya Visits", noVisits:"Innum visit pathivu aagavillai",
-    typePrompt:"Type seyyungal…", saveBtn:"Save Seyyungal",
-    summaryTitle:"Inraiya Summary", smsOpenBtn:"SMS App-il Thira",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  ginglish: {
-    gestUnit:"mahino", confirmQ:"Barabar chhe?", nextVisit:"aagal ni visit",
-    riskSuffix:"karane high-risk alert mukyo chhe.",
-    saveConfirm:"Record save thayo chhe. PHC doctor ne SMS moklu?",
-    smsConfirm:n=>`PHC doctor ne ${n} no high-risk SMS mokalyo.`,
-    smsDecline:"Theek chhe, record high-risk list ma save chhe.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update karyu.`,
-    alertRemoved:"Alert hatavyu chhe.", saveQ:"Save karu?",
-    noiseWarn:"Aaspaas avaj vadhare chhe. Phone najik lavine naam ane BP fari bolo.",
-    offlineSave:"Network nathi, record phone ma surakshit chhe.",
-    summary:(t,h)=>`Aaje ${t} visits nondhai chhe, ${h} high-risk alert chhe.`,
-    confirmBtn:'Confirm ("Ha")', editBtn:'Edit ("Badlo")',
-    helperText:"Boline nondh karo", listeningText:"Sambhlu chhu…",
-    todayVisits:"Aaj Ni Visits", noVisits:"Haju koi visit record nathi thai",
-    typePrompt:"Type karo…", saveBtn:"Save Karo",
-    summaryTitle:"Aaj No Summary", smsOpenBtn:"SMS App Ma Kholo",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  urdish: {
-    gestUnit:"mahina", confirmQ:"Sahih hai?", nextVisit:"agla visit",
-    riskSuffix:"ki wajah se high-risk alert laga diya gaya hai.",
-    saveConfirm:"Record mehfooz ho gaya. PHC doctor ko SMS bhejein?",
-    smsConfirm:n=>`PHC doctor ko ${n} ka high-risk SMS bhej diya gaya.`,
-    smsDecline:"Theek hai, record high-risk fehrist mein mehfooz hai.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kar diya gaya.`,
-    alertRemoved:"Alert hata diya gaya hai.", saveQ:"Mehfooz karein?",
-    noiseWarn:"Aas-paas shor zyada hai. Phone qareeb laakar naam aur BP dobara bolein.",
-    offlineSave:"Network nahi hai, record phone mein mehfooz hai.",
-    summary:(t,h)=>`Aaj ${t} visits darj hui, ${h} high-risk alert hain.`,
-    confirmBtn:'Confirm ("Ji Haan")', editBtn:'Edit ("Tabdeel")',
-    helperText:"Bol kar darj karein", listeningText:"Sun rahi hoon…",
-    todayVisits:"Aaj Ki Visits", noVisits:"Abhi tak koi visit darj nahi hui",
-    typePrompt:"Type karein…", saveBtn:"Mehfooz Karein",
-    summaryTitle:"Aaj Ka Summary", smsOpenBtn:"SMS App Mein Kholein",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  kanglish: {
-    gestUnit:"tingalu", confirmQ:"Sari idya?", nextVisit:"mundina visit",
-    riskSuffix:"kaarana high-risk alert haakide.",
-    saveConfirm:"Record save aagide. PHC doctor ge SMS kalisala?",
-    smsConfirm:n=>`PHC doctor ge ${n} avara high-risk SMS kaliside.`,
-    smsDecline:"Sari, record high-risk list nalli save aagide.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update maadide.`,
-    alertRemoved:"Alert tegeyalaagide.", saveQ:"Save maadala?",
-    noiseWarn:"Suttamutta shabda jaasti ide. Phone hattira tandu hesaru mattu BP matte heli.",
-    offlineSave:"Network illa, record phone nalli surakshitavaagide.",
-    summary:(t,h)=>`Ivattu ${t} visits daakhalaagive, ${h} high-risk alert ive.`,
-    confirmBtn:'Confirm ("Howdu")', editBtn:'Edit ("Badalisu")',
-    helperText:"Maatanaadi daakhalisi", listeningText:"Keluttiddene…",
-    todayVisits:"Ivattina Visits", noVisits:"Innu yaava visit daakhalagilla",
-    typePrompt:"Type maadi…", saveBtn:"Save Maadi",
-    summaryTitle:"Ivattina Summary", smsOpenBtn:"SMS App Nalli Tereyiri",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  odinglish: {
-    gestUnit:"maasa", confirmQ:"Thik achhi ki?", nextVisit:"parabarti visit",
-    riskSuffix:"pain high-risk alert diya jaichhi.",
-    saveConfirm:"Record save hoichhi. PHC doctor nku SMS pathaibu ki?",
-    smsConfirm:n=>`PHC doctor nku ${n} nka high-risk SMS patha jaichhi.`,
-    smsDecline:"Thik achhi, record high-risk list re save achhi.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kara jaichhi.`,
-    alertRemoved:"Alert hata jaichhi.", saveQ:"Save karibu ki?",
-    noiseWarn:"Chari-pakhare shabda adhika achhi. Phone pakhaku ani naama o BP puni kuhantu.",
-    offlineSave:"Network nahin, record phone re surakshita achhi.",
-    summary:(t,h)=>`Aaji ${t} visits record hoichhi, ${h} high-risk alert achhi.`,
-    confirmBtn:'Confirm ("Han")', editBtn:'Edit ("Badalantu")',
-    helperText:"Kahi record karantu", listeningText:"Shunuchhi…",
-    todayVisits:"Aajira Visits", noVisits:"Ebe suddha kichi visit record hoi nahin",
-    typePrompt:"Type karantu…", saveBtn:"Save Karantu",
-    summaryTitle:"Aajira Summary", smsOpenBtn:"SMS App Re Kholantu",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  manglish: {
-    gestUnit:"maasam", confirmQ:"Shariyano?", nextVisit:"adutha visit",
-    riskSuffix:"kaaranam high-risk alert nalkiyittundu.",
-    saveConfirm:"Record save aayi. PHC doctor-kku SMS ayakkamo?",
-    smsConfirm:n=>`PHC doctor-kku ${n}-nte high-risk SMS ayachu.`,
-    smsDecline:"Shari, record high-risk list-il save aanu.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update cheythu.`,
-    alertRemoved:"Alert neekki.", saveQ:"Save cheyyamo?",
-    noiseWarn:"Chuttum shabdam kooduthalaanu. Phone aduthu konduvannu perum BP-yum veendum parayu.",
-    offlineSave:"Network illa, record phone-il surakshitamaanu.",
-    summary:(t,h)=>`Innu ${t} visits rekhappeduthi, ${h} high-risk alert undu.`,
-    confirmBtn:'Confirm ("Athe")', editBtn:'Edit ("Maattuka")',
-    helperText:"Samsaarichu rekhappeduthuka", listeningText:"Kelkkunnu…",
-    todayVisits:"Innathe Visits", noVisits:"Ithuvarayum visit rekhappeduthiyittilla",
-    typePrompt:"Type cheyyuka…", saveBtn:"Save Cheyyuka",
-    summaryTitle:"Innathe Summary", smsOpenBtn:"SMS App-il Thurakkuka",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  punglish: {
-    gestUnit:"mahina", confirmQ:"Theek hai?", nextVisit:"agli visit",
-    riskSuffix:"karke high-risk alert lagaya gaya hai.",
-    saveConfirm:"Record save ho gaya. PHC doctor nu SMS bheja?",
-    smsConfirm:n=>`PHC doctor nu ${n} da high-risk SMS bhej ditta.`,
-    smsDecline:"Theek hai, record high-risk list vich save hai.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kita.`,
-    alertRemoved:"Alert hata ditta hai.", saveQ:"Save kara?",
-    noiseWarn:"Aas-paas shor zyada hai. Phone nede laa ke naa te BP dobara bolo.",
-    offlineSave:"Network nahi hai, record phone vich surakshit hai.",
-    summary:(t,h)=>`Ajj ${t} visits darj hoiyan, ${h} high-risk alert han.`,
-    confirmBtn:'Confirm ("Haan")', editBtn:'Edit ("Badlo")',
-    helperText:"Bol ke darj karo", listeningText:"Sun rahi haan…",
-    todayVisits:"Ajj Diyan Visits", noVisits:"Haje koi visit record nahi hoi",
-    typePrompt:"Type karo…", saveBtn:"Save Karo",
-    summaryTitle:"Ajj Da Summary", smsOpenBtn:"SMS App Vich Kholo",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  axomish: {
-    gestUnit:"maah", confirmQ:"Thik ne?", nextVisit:"poroborti visit",
-    riskSuffix:"karone high-risk alert diya hoise.",
-    saveConfirm:"Record save hol. PHC doctor-ok SMS pothiam ne?",
-    smsConfirm:n=>`PHC doctor-ok ${n}-or high-risk SMS pothowa hol.`,
-    smsDecline:"Thik ase, record high-risk list-ot save ase.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update kora hol.`,
-    alertRemoved:"Alert atora hoise.", saveQ:"Save korim ne?",
-    noiseWarn:"Chariufale shobdo besi. Phone usorot ani naam aru BP akou kouk.",
-    offlineSave:"Network nai, record phone-ot xurokshito ase.",
-    summary:(t,h)=>`Aji ${t} visits record hoise, ${h} high-risk alert ase.`,
-    confirmBtn:'Confirm ("Hoy")', editBtn:'Edit ("Xoloni")',
-    helperText:"Koi record korok", listeningText:"Xuni asu…",
-    todayVisits:"Ajir Visits", noVisits:"Etiao kunu visit record hua nai",
-    typePrompt:"Type korok…", saveBtn:"Save Korok",
-    summaryTitle:"Ajir Summary", smsOpenBtn:"SMS App-ot Kholok",
-    smsCopyBtn:'Copy & Mark Sent'
-  },
-  nepali: {
-    gestUnit:"mahina", confirmQ:"Thik chha?", nextVisit:"arko visit",
-    riskSuffix:"karan high-risk alert rakhiyeko chha.",
-    saveConfirm:"Record save bhayo. PHC doctor lai SMS pathaun?",
-    smsConfirm:n=>`PHC doctor lai ${n} ko high-risk SMS pathaiyo.`,
-    smsDecline:"Thik chha, record high-risk suchi ma save chha.",
-    bpUpdate:(s,d)=>`BP ${s} by ${d} update gariyo.`,
-    alertRemoved:"Alert hataiyeko chha.", saveQ:"Save garun?",
-    noiseWarn:"Aaspaas halla badhi chha. Phone najik lyayera naam ra BP feri bhannuhos.",
-    offlineSave:"Network chhaina, record phone ma surakshit chha.",
-    summary:(t,h)=>`Aaja ${t} visits darta bhaye, ${h} high-risk alert chhan.`,
-    confirmBtn:'Confirm ("Ho")', editBtn:'Edit ("Badalnu")',
-    helperText:"Bolera darta garnuhos", listeningText:"Sundainchhu…",
-    todayVisits:"Aaja Ko Visits", noVisits:"Ahile samma kunai visit darta bhayeko chhaina",
-    typePrompt:"Type garnuhos…", saveBtn:"Save Garnuhos",
-    summaryTitle:"Aaja Ko Summary", smsOpenBtn:"SMS App Ma Kholnuhos",
-    smsCopyBtn:'Copy & Mark Sent'
+    typePrompt:"Type cheyyandi…", typeBtn:"⌨️ Type cheyyandi", goBtn:"Pampu",
+    saveBtn:"Save Cheyyandi", closeBtn:"Mooyandi",
+    summaryTitle:"Ee Roju Summary", totalVisitsLabel:"Ee Roju Mottham Visits",
+    highRiskAlertsLabel:"High-Risk Alerts", offlinePendingLabel:"Offline Pending (Demo)",
+    exportCsvBtn:"📊 CSV (Demo)", exportFhirBtn:"🏥 FHIR JSON (Demo)",
+    smsOpenBtn:"SMS App lo Open Cheyyandi", smsCopyBtn:"Copy & Mark Sent",
+    reviewTitle:"Visit Check Cheyyandi", reviewSmsBtn:"📱 PHC Doctor ki SMS",
+    routineBanner:"✓ Routine — Alert ledu",
+    manualTitle:"Chethitho Save Cheyyandi", smsTitle:"PHC Doctor SMS (Demo)",
+    settingsTitle:"Settings", voiceProviderTitle:"Voice Provider",
+    simOfflineLabel:"Offline Mode Test Cheyyandi",
+    visitsTab:"Visits", draftsTab:"Drafts", draftsTitle:"Drafts",
+    noDrafts:"Drafts emi levu", resumeDraftBtn:"Malli Open & Edit Cheyyandi",
+    onlineStatus:"Online", offlineStatus:"Offline",
+    badgeHighRisk:"High-Risk", badgeRoutine:"Routine", badgeDraft:"Draft",
+    syncSynced:"✓ Synced (Demo)", syncOffline:"⏳ Sync Kosam Aagindi (Demo)",
+    smsSentBadge:"SMS Pampindi", govAppLabel:"Gov App",
+    copyBtn:"📋 Copy", copiedBtn:"✓ Copied",
+    transcriptLabel:"Vinabadina Maata",
+    disclaimer:"PHC doctor review kosam matrame record mariyu alert. Idi medical diagnosis kaadu.",
+    fieldLabels:{ name:"Peru", ward:"Ward", gestation:"Nelalu", bp:"BP", symptoms:"Lakshanalu", actions:"Mandulu / Charya", nextVisit:"Tarvata Visit" },
+    errors:{
+      clipboardUnsupported:"Ee browser lo copy support ledu. Text nu select chesi copy cheyyandi.",
+      clipboardFailed:"Visit text copy kaaledu. Browser permissions check cheyyandi.",
+      speechUnsupported:"Ee browser lo voice recognition support ledu. Kindha type cheyyandi.",
+      micUnavailable:"Ikkada microphone available ledu. Kindha visit note type cheyyandi.",
+      micDenied:"Microphone permission deny ayyindi. Browser settings lo allow chesi leda kindha type cheyyandi.",
+      micNotFound:"Ee device lo microphone kanipinchaledu. Kindha type cheyyandi.",
+      micError:"Microphone access kaaledu. Kindha visit note type cheyyandi.",
+      recInitFailed:"Speech recognition start kaaledu. Kindha type cheyyandi.",
+      recPermissionDenied:"Microphone permission ledu. Mic allow cheyyandi leda kindha type cheyyandi.",
+      recNoMic:"Microphone dorakaledu. Device check cheyyandi leda kindha type cheyyandi.",
+      recNetwork:"Voice recognition kosam network kavali. Kindha note type cheyyandi.",
+      recNoSpeech:"Maata vinipinchaledu. Mic nokki spastamga cheppandi leda kindha type cheyyandi.",
+      recStopped:code=>`Voice capture aagipoyindi (${code}). Malli try cheyyandi leda kindha type cheyyandi.`,
+      recStartFailed:"Vinadam start kaaledu. Malli try cheyyandi leda kindha type cheyyandi.",
+      processFailed:"Note ardham kaaledu. Manual entry lo save cheyyandi.",
+      smsOpenBlocked:"SMS app automatic ga open kaaledu. Copy & Mark Sent vadandi.",
+      smsOpenFailed:"Ee browser lo SMS app open kaaledu. SMS text copy cheyyandi.",
+      smsCopyFailed:"SMS copy kaaledu. Preview box nundi copy cheyyandi.",
+      noVisitsExport:"Export cheyyadaniki visits inkaa record kaaledu.",
+      csvFailed:err=>`CSV file download kaaledu: ${err}`,
+      fhirFailed:err=>`FHIR JSON file download kaaledu: ${err}`,
+      storageWriteFailed:"Phone storage lo data save kaaledu. Visits export chesi space khali cheyyandi.",
+      storageCorrupt:"Paatha storage data chedipoyindi, anduke reset chesamu.",
+      storageBlocked:"Browser settings phone storage ni block chesayi."
+    }
   },
   english: {
     gestUnit:"months", confirmQ:"Is this correct?", nextVisit:"next visit",
@@ -419,7 +268,7 @@ const LANG_TEXTS = {
     saveConfirm:"Record saved. Send SMS to PHC doctor?",
     smsConfirm:n=>`High-risk SMS for ${n} sent to PHC doctor.`,
     smsDecline:"OK, record saved in high-risk list.",
-    bpUpdate:(s,d)=>`BP updated to ${s} by ${d}.`,
+    bpUpdate:(s,d)=>`BP updated to ${s} over ${d}.`,
     alertRemoved:"Alert removed.", saveQ:"Save it?",
     noiseWarn:"Too much noise. Bring phone closer and repeat name and BP.",
     offlineSave:"No network, record safely saved on phone.",
@@ -427,9 +276,53 @@ const LANG_TEXTS = {
     confirmBtn:'Confirm ("Yes")', editBtn:'Edit ("Change")',
     helperText:"Speak to record", listeningText:"Listening…",
     todayVisits:"Today's Visits", noVisits:"No visits recorded yet",
-    typePrompt:"Type here…", saveBtn:"Save",
-    summaryTitle:"Today's Summary", smsOpenBtn:"Open in SMS App",
-    smsCopyBtn:'Copy & Mark Sent'
+    typePrompt:"Type here…", typeBtn:"⌨️ Type instead", goBtn:"Go",
+    saveBtn:"Save", closeBtn:"Close",
+    summaryTitle:"Today's Summary", totalVisitsLabel:"Total Visits Today",
+    highRiskAlertsLabel:"High-Risk Alerts", offlinePendingLabel:"Offline Pending (Demo)",
+    exportCsvBtn:"📊 CSV (Demo)", exportFhirBtn:"🏥 FHIR JSON (Demo)",
+    smsOpenBtn:"Open in SMS App", smsCopyBtn:"Copy & Mark Sent",
+    reviewTitle:"Review Visit", reviewSmsBtn:"📱 SMS to PHC Doctor",
+    routineBanner:"✓ Routine — No alerts",
+    manualTitle:"Manual Entry", smsTitle:"PHC Doctor SMS (Demo)",
+    settingsTitle:"Settings", voiceProviderTitle:"Voice Provider",
+    simOfflineLabel:"Simulate Offline",
+    visitsTab:"Visits", draftsTab:"Drafts", draftsTitle:"Drafts",
+    noDrafts:"No drafts saved", resumeDraftBtn:"Resume & Edit",
+    onlineStatus:"Online", offlineStatus:"Offline",
+    badgeHighRisk:"High-Risk", badgeRoutine:"Routine", badgeDraft:"Draft",
+    syncSynced:"✓ Synced (Demo)", syncOffline:"⏳ Waiting to sync (Demo)",
+    smsSentBadge:"SMS Sent", govAppLabel:"Gov App",
+    copyBtn:"📋 Copy", copiedBtn:"✓ Copied",
+    transcriptLabel:"Transcript",
+    disclaimer:"Records & flags for PHC doctor review only. Not a medical diagnosis.",
+    fieldLabels:{ name:"Name", ward:"Ward", gestation:"Gestation", bp:"BP", symptoms:"Symptoms", actions:"Actions", nextVisit:"Next Visit" },
+    errors:{
+      clipboardUnsupported:"Copy not supported on this browser. Please select text manually.",
+      clipboardFailed:"Could not copy visit text. Please check browser permissions.",
+      speechUnsupported:"Voice recognition is not supported in this browser. Type your visit note below.",
+      micUnavailable:"Microphone access is unavailable here. Please type your visit note below.",
+      micDenied:"Microphone permission was denied. Please enable it in browser settings or type below.",
+      micNotFound:"No microphone detected on this device. Please type your visit note below.",
+      micError:"Could not access microphone. Please type your visit note below.",
+      recInitFailed:"Could not initialize speech recognition. Please type your visit note.",
+      recPermissionDenied:"Microphone permission denied. Please allow mic access or type below.",
+      recNoMic:"No microphone found. Please check your device or type below.",
+      recNetwork:"Speech recognition needs network on this device. Please type your note below.",
+      recNoSpeech:"No speech detected. Tap the mic and speak clearly, or type below.",
+      recStopped:code=>`Voice capture stopped (${code}). You can try again or type below.`,
+      recStartFailed:"Could not start listening. Please try again or type below.",
+      processFailed:"Could not process note. Please try manual entry.",
+      smsOpenBlocked:"Could not open SMS app automatically. Use Copy & Mark Sent instead.",
+      smsOpenFailed:"Could not launch SMS app on this browser. Please copy the SMS text instead.",
+      smsCopyFailed:"Could not copy SMS automatically. Please copy from the preview box.",
+      noVisitsExport:"No visits recorded yet to export.",
+      csvFailed:err=>`Could not download CSV file: ${err}`,
+      fhirFailed:err=>`Could not download FHIR JSON file: ${err}`,
+      storageWriteFailed:"Could not save data to phone storage. Please export visits or free space.",
+      storageCorrupt:"Saved data was unreadable and has been reset.",
+      storageBlocked:"Phone storage is blocked by browser settings."
+    }
   }
 };
 
@@ -448,17 +341,16 @@ const SEED_PATIENTS = [
 
 function parseSpokenNumber(text, language) {
   if (!text) return null;
-  var lower = text.toLowerCase().trim();
+  var lower = text.toLowerCase().trim()
+    .replace(/\bhundred\s+and\b/g, "hundred")
+    .replace(/-/g, " ")
+    .replace(/\s{2,}/g, " ");
   var direct = parseInt(lower, 10);
-  if (!isNaN(direct)) return direct;
+  if (!isNaN(direct) && /^\d+$/.test(lower)) return direct;
 
   /* search the active-language dict first, then the rest */
   var langKeyMap = {
-    hinglish:"hindi", tenglish:"telugu", tanglish:"tamil",
-    kanglish:"kannada", manglish:"malayalam", banglish:"bengali",
-    minglish:"marathi", ginglish:"gujarati", punglish:"punjabi",
-    odinglish:"odia", urdish:"urdu", axomish:"assamese",
-    nepali:"nepali"
+    hinglish:"hindi", tenglish:"telugu", english:"english"
   };
   var primary = langKeyMap[language];
   var dicts = [];
@@ -482,12 +374,14 @@ function parseSpokenNumber(text, language) {
 
 /* Words that must NOT be swallowed into a name */
 var NAME_STOP_WORDS = [
-  "mahina","mahine","maah","month","months","bp","blood","pressure",
-  "ward","vard","varad","sujan","iron","calcium","folic","ifa",
-  "deworming","tt","ors","next","visit","agla","tarvata",
-  "pair","paer","khoon","bleeding","fits","bukhar","fever",
-  "saat","aath","nau","das","teen","char","paanch",
-  "saatwan","aathwan","nauwan","pehla","doosra"
+  "mahina","mahine","maah","month","months","nelalu","bp","blood","pressure",
+  "ward","vard","varad","sujan","vaapu","iron","calcium","folic","ifa",
+  "deworming","tt","ors","next","visit","agla","tarvata","pregnant",
+  "pair","paer","feet","both","swelling","khoon","bleeding","fits","bukhar","fever",
+  "seven","eight","nine","ten","six","five","four","three","two","one","over",
+  "saat","aath","nau","das","teen","char","paanch","given","advised",
+  "saatwan","aathwan","nauwan","pehla","doosra","monday","tuesday","wednesday",
+  "thursday","friday","saturday","sunday"
 ];
 
 function extractName(text) {
@@ -525,16 +419,22 @@ function titleCase(s) {
 
 /* ── Ward extraction ────────────────────────────────────────── */
 
-function extractWard(text) {
+function extractWard(text, language) {
   var m = text.match(/(?:ward|varad|vard)\s*(?:number|no\.?)?\s*(\d+)/i);
-  return m ? parseInt(m[1],10) : null;
+  if (m) return parseInt(m[1],10);
+  var m2 = text.match(/(?:ward|varad|vard)\s*(?:number|no\.?)?\s*([a-z]+)/i);
+  if (m2) {
+    var n = parseSpokenNumber(m2[1], language);
+    if (n && n >= 1 && n <= 50) return n;
+  }
+  return null;
 }
 
 /* ── Gestation extraction ───────────────────────────────────── */
 
 function extractGestation(text, language) {
   var ga = DICT.gestation_aliases.join("|");
-  var r1 = new RegExp("(\\d+)\\s*(?:"+ga+")", "i");
+  var r1 = new RegExp("(\\d+)(?:st|nd|rd|th)?\\s*(?:"+ga+")", "i");
   var r2 = new RegExp("(?:"+ga+")\\s*(\\d+)", "i");
   var m;
   if ((m = text.match(r1))) return parseInt(m[1],10);
@@ -552,7 +452,7 @@ function extractGestation(text, language) {
     }
   }
   /* e.g. "saatwan mahina" — ordinal suffix */
-  var r4 = /([a-z]+(?:wan|wa|waan))\s*(?:mahina|mahine|month)/i;
+  var r4 = /([a-z]+(?:wan|wa|waan))\s*(?:mahina|mahine|month|months)/i;
   m = text.match(r4);
   if (m) {
     var n2 = parseSpokenNumber(m[1], language);
@@ -570,9 +470,9 @@ function extractBP(text, language) {
   });
 
   var pats = [
-    /bp\s*(?:hai|is|reading|ahe|chhe|ache|undi|irukku|ide|undu)?\s*(\d{2,3})\s*(?:by|\/|over|upon|aur|or|te|ani|ane|ar|matrum|mattu|mariyu)\s*(\d{2,3})/i,
+    /bp\s*(?:hai|is|reading|of|undi)?\s*(\d{2,3})\s*(?:by|\/|over|upon|aur|mariyu)\s*(\d{2,3})/i,
     /(\d{2,3})\s*(?:by|\/|over|upon)\s*(\d{2,3})\s*(?:bp|pressure)?/i,
-    /blood\s*pressure\s*(\d{2,3})\s*(?:by|\/|over|upon|aur)\s*(\d{2,3})/i,
+    /blood\s*pressure\s*(?:is|of)?\s*(\d{2,3})\s*(?:by|\/|over|upon|aur)\s*(\d{2,3})/i,
     /bp\s*(\d{2,3})\s+(\d{2,3})/i
   ];
   for (var i = 0; i < pats.length; i++) {
@@ -584,7 +484,7 @@ function extractBP(text, language) {
   }
 
   /* spoken numbers for BP */
-  var spk = /bp\s*(?:hai|is|ahe|chhe|ache|undi|irukku|ide|undu)?\s*([\w\s]+?)(?:\s*\/\s*|\s+(?:by|over|upon|aur|te|ani|ane|ar|matrum|mattu|mariyu)\s+)([\w\s]+?)(?:\s*[,.]|\s+(?:aur|and|or|symptoms|pair|sujan|iron|next|bleeding|headache|veekam|vaapu|phula|ooppu)|$)/i;
+  var spk = /bp\s*(?:hai|is|reading|of|undi)?\s*([\w\s-]+?)(?:\s*\/\s*|\s+(?:by|over|upon|aur|mariyu)\s+)([\w\s-]+?)(?:\s*[,.]|\s+(?:aur|and|or|with|symptoms|pair|paer|sujan|swelling|vaapu|iron|calcium|folic|given|advised|next|bleeding|headache|fever|pain|dizziness|nausea|weakness|vomiting|blurred)|$)/i;
   var m2 = normalized.match(spk);
   if (m2) {
     var sv = parseSpokenNumber(m2[1].trim(), language);
@@ -616,9 +516,9 @@ function extractSymptoms(text) {
 function extractActions(text) {
   var found = [], lower = text.toLowerCase();
   var gaveWords = [
-    "de di","di di","diya","diye","given","gave","ichanu","ichindi",
-    "administered","kuduthen","kotte","koduthu","diyechi","dilam",
-    "aapi","ditti","deli","de diya"
+    "de di","di di","diya","diye","de diya",
+    "given","gave","administered","provided","handed",
+    "ichanu","ichindi","icharu"
   ];
   for (var med in DICT.medicines) {
     var aliases = DICT.medicines[med];
@@ -654,9 +554,9 @@ function extractNextVisit(text) {
       if (lower.includes(spoken.toLowerCase())) return getNextDateForWeekday(DICT.weekdays[lang][spoken]);
     }
   }
-  /* "X din baad" */
+  /* "X din baad" / "in X days" */
   var dm = lower.match(/(\d+)\s*(?:din|days?)\s*(?:baad|later|mein|after)/i) ||
-           lower.match(/(?:next|agla|agle|tarvata)\s*(\d+)\s*(?:din|days?)/i);
+           lower.match(/(?:next|agla|agle|tarvata|in|after)\s*(\d+)\s*(?:din|days?)/i);
   if (dm) {
     var days = parseInt(dm[1],10);
     if (days > 0 && days < 365) {
@@ -722,34 +622,34 @@ function detectIntent(text) {
   var lower = text.toLowerCase().trim();
 
   /* Confirm */
-  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|aama|howdu|athe|hoy|ji|achha|hau|ho|han|shari)(\s|$|,|\.)/i.test(lower) ||
-      ["haan","yes","confirm","sahi hai","sarigga undi","sari","aama","howdu","athe","hoy","ji haan","ha ji","thik ache","barabar","hau","ji","thik chha"].indexOf(lower) >= 0) {
+  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|ji|achha)(\s|$|,|\.)/i.test(lower) ||
+      ["haan","yes","yes please","confirm","sahi hai","sarigga undi","sari","avunu","ji haan","ha ji"].indexOf(lower) >= 0) {
     return { type:"CONFIRM" };
   }
 
   /* Reject / correction */
-  if (/^(nahi|nhi|no|galat|wrong|reject|illa|illaai|beda|alla|na|naa|nei|nako|nahin|nai|kharab|nohoi)[\s,]/i.test(lower) ||
-      ["nahi","no","illa","beda","alla","nako","nei","nohoi"].indexOf(lower) >= 0) {
+  if (/^(nahi|nhi|no|galat|wrong|reject|kaadu|ledu)[\s,]/i.test(lower) ||
+      ["nahi","no","kaadu","ledu"].indexOf(lower) >= 0) {
     var bp = extractBP(text);
     if (bp) return { type:"EDIT_FIELD", field:"bp", value:bp };
     return { type:"REJECT" };
   }
 
   /* Edit field */
-  if (/(?:badlo|change|update|correct|edit|modify|maarthu|maarpu|maatru|badla|badlao|badalantu|badalisu|badalnu|xoloni|maattuka|tabdeel|sudhaaro|theek karo)/i.test(lower)) {
+  if (/(?:badlo|change|update|correct|edit|modify|maarpu|theek karo)/i.test(lower)) {
     var bp2 = extractBP(text);
     if (bp2) return { type:"EDIT_FIELD", field:"bp", value:bp2 };
     return { type:"EDIT_VOICE" };
   }
 
   /* PHC SMS */
-  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu|anuppu|kalisu|patha|pothia)/i.test(lower)) {
-    if (/(?:haan|yes|bhejo|send|ok|pampu|anuppu|kalisu|hau|howdu|aama|hoy)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
+  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu)/i.test(lower)) {
+    if (/(?:haan|yes|bhejo|send|ok|pampu|avunu)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
     return { type:"PHC_SMS" };
   }
 
   /* Daily summary */
-  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|innaiku|ee\s*roju|ivattu|innu|aajker|aajche|ajir|aajira|aaja)/i.test(lower)) {
+  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|ee\s*roju)/i.test(lower)) {
     return { type:"DAILY_SUMMARY" };
   }
   return null;
@@ -772,7 +672,7 @@ function parseVisitTranscript(transcript, language) {
   var text = cleaned || transcript.trim();
 
   var name = extractName(text);
-  var ward = extractWard(text);
+  var ward = extractWard(text, language);
   var gestation = extractGestation(text, language);
   var bp = extractBP(text, language);
   var symptoms = extractSymptoms(text);
@@ -815,7 +715,9 @@ function generateReadback(fields, language) {
   if (fields.name) parts.push(fields.name);
   if (fields.ward) parts.push("Ward " + fields.ward);
   if (fields.gestation_months) parts.push(fields.gestation_months + " " + t.gestUnit);
-  if (fields.bp_systolic && fields.bp_diastolic) parts.push("BP " + fields.bp_systolic + " by " + fields.bp_diastolic);
+  if (fields.bp_systolic && fields.bp_diastolic) {
+    parts.push("BP " + fields.bp_systolic + (language === "english" ? " over " : " by ") + fields.bp_diastolic);
+  }
   if (fields.symptoms && fields.symptoms.length) parts.push(fields.symptoms.join(", "));
   if (fields.actions && fields.actions.length) parts.push(fields.actions.join(", "));
   if (fields.next_visit) parts.push(t.nextVisit + " " + fields.next_visit);

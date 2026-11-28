@@ -12,6 +12,7 @@ const {
   generatePHCSMS,
   getLangTexts,
   LANG_TEXTS,
+  DICT,
   exportPoshanCSV,
   exportABDMFHIR,
   SEED_PATIENTS
@@ -360,75 +361,154 @@ describe("error handling — CSV & FHIR exports", function () {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   Multi-language support — 14 common Indian languages
+   Three-language scope (Hinglish, Tenglish, English)
    ══════════════════════════════════════════════════════════════ */
 
-describe("multi-language Indian support", function () {
+describe("three-language scope and completeness", function () {
 
-  const EXPECTED_LANGS = [
-    "hinglish", "banglish", "minglish", "tenglish", "tanglish",
-    "ginglish", "urdish", "kanglish", "odinglish", "manglish",
-    "punglish", "axomish", "nepali", "english"
-  ];
+  const SUPPORTED = ["hinglish", "tenglish", "english"];
 
-  const REQUIRED_KEYS = [
-    "gestUnit", "confirmQ", "nextVisit", "riskSuffix", "saveConfirm",
-    "smsConfirm", "smsDecline", "bpUpdate", "alertRemoved", "saveQ",
-    "noiseWarn", "offlineSave", "summary", "confirmBtn", "editBtn",
-    "helperText", "listeningText", "todayVisits", "noVisits",
-    "typePrompt", "saveBtn", "summaryTitle", "smsOpenBtn", "smsCopyBtn"
-  ];
-
-  it("provides complete LANG_TEXTS for all 14 Indian languages", function () {
-    for (const lang of EXPECTED_LANGS) {
-      const t = getLangTexts(lang);
-      assert.equal(t, LANG_TEXTS[lang], `Expected dedicated LANG_TEXTS for ${lang}`);
-      for (const k of REQUIRED_KEYS) {
-        assert.ok(t[k] !== undefined, `Missing key ${k} in ${lang}`);
-      }
-      assert.ok(t.summary(2, 1).length > 0);
-      assert.ok(t.smsConfirm("Sunita").includes("Sunita"));
-      assert.ok(t.bpUpdate(120, 80).includes("120"));
-    }
+  it("limits LANG_TEXTS, spoken_numbers, and weekdays strictly to the three languages", function () {
+    assert.deepEqual(Object.keys(LANG_TEXTS).sort(), ["english", "hinglish", "tenglish"]);
+    assert.deepEqual(Object.keys(DICT.spoken_numbers).sort(), ["english", "hindi", "telugu"]);
+    assert.deepEqual(Object.keys(DICT.weekdays).sort(), ["english", "hindi", "telugu"]);
   });
 
-  it("parses spoken visits in Tamil, Bengali, Marathi, Kannada, Urdu, Assamese, and Nepali", function () {
-    const ta = parse("Lakshmi Bai, Ward 4, ezhu maatham, BP nooru naarpadhu by 90, veekam, velli", "tanglish");
-    assert.equal(ta.gestation_months, 7);
-    assert.equal(ta.bp_systolic, 140);
-    assert.ok(ta.symptoms.some(s => s.includes("swelling")));
-    assert.equal(ta.high_risk_flag, true);
+  it("defines every spoken reply, button label, status word, and error message in all three languages", function () {
+    const stringKeys = [
+      "gestUnit", "confirmQ", "nextVisit", "riskSuffix", "saveConfirm",
+      "smsDecline", "alertRemoved", "saveQ", "noiseWarn", "offlineSave",
+      "confirmBtn", "editBtn", "helperText", "listeningText", "todayVisits",
+      "noVisits", "typePrompt", "typeBtn", "goBtn", "saveBtn", "closeBtn",
+      "summaryTitle", "totalVisitsLabel", "highRiskAlertsLabel", "offlinePendingLabel",
+      "exportCsvBtn", "exportFhirBtn", "smsOpenBtn", "smsCopyBtn", "reviewTitle",
+      "reviewSmsBtn", "routineBanner", "manualTitle", "smsTitle", "settingsTitle",
+      "voiceProviderTitle", "simOfflineLabel", "visitsTab", "draftsTab",
+      "draftsTitle", "noDrafts", "resumeDraftBtn", "onlineStatus", "offlineStatus",
+      "badgeHighRisk", "badgeRoutine", "badgeDraft", "syncSynced", "syncOffline",
+      "smsSentBadge", "govAppLabel", "copyBtn", "copiedBtn", "transcriptLabel",
+      "disclaimer"
+    ];
+    const fnKeys = [
+      ["smsConfirm", ["Sunita"]],
+      ["bpUpdate", [120, 80]],
+      ["summary", [3, 1]]
+    ];
+    const fieldLabelKeys = ["name", "ward", "gestation", "bp", "symptoms", "actions", "nextVisit"];
+    const errorKeys = [
+      "clipboardUnsupported", "clipboardFailed", "speechUnsupported", "micUnavailable",
+      "micDenied", "micNotFound", "micError", "recInitFailed", "recPermissionDenied",
+      "recNoMic", "recNetwork", "recNoSpeech", "recStartFailed", "processFailed",
+      "smsOpenBlocked", "smsOpenFailed", "smsCopyFailed", "noVisitsExport",
+      "storageWriteFailed", "storageCorrupt", "storageBlocked"
+    ];
+    const errorFnKeys = [
+      ["recStopped", ["aborted"]],
+      ["csvFailed", ["disk full"]],
+      ["fhirFailed", ["disk full"]]
+    ];
 
-    const bn = parse("Sunita Devi, Ward 4, saat mash, BP eksho chollish by 90, pa phula, shukrobar", "banglish");
-    assert.equal(bn.gestation_months, 7);
-    assert.equal(bn.bp_systolic, 140);
-    assert.ok(bn.symptoms.some(s => s.includes("swelling")));
-    assert.equal(bn.high_risk_flag, true);
+    for (const lang of SUPPORTED) {
+      const t = getLangTexts(lang);
+      for (const k of stringKeys) {
+        assert.ok(typeof t[k] === "string" && t[k].length > 0, `Missing string ${k} in ${lang}`);
+      }
+      for (const [fk, args] of fnKeys) {
+        assert.equal(typeof t[fk], "function", `Missing fn ${fk} in ${lang}`);
+        assert.ok(t[fk](...args).length > 0, `Empty fn output ${fk} in ${lang}`);
+      }
+      for (const flk of fieldLabelKeys) {
+        assert.ok(t.fieldLabels && typeof t.fieldLabels[flk] === "string" && t.fieldLabels[flk].length > 0,
+          `Missing fieldLabels.${flk} in ${lang}`);
+      }
+      for (const ek of errorKeys) {
+        assert.ok(t.errors && typeof t.errors[ek] === "string" && t.errors[ek].length > 0,
+          `Missing errors.${ek} in ${lang}`);
+      }
+      for (const [efk, args] of errorFnKeys) {
+        assert.equal(typeof t.errors[efk], "function", `Missing errors.${efk} in ${lang}`);
+        assert.ok(t.errors[efk](...args).length > 0, `Empty errors.${efk} in ${lang}`);
+      }
+    }
+  });
+});
 
-    const mr = parse("Kavita Yadav, Ward 4, aath mahina, BP shambhar chaalis by 90, sujan, shukravaar", "minglish");
-    assert.equal(mr.gestation_months, 8);
-    assert.equal(mr.bp_systolic, 140);
-    assert.equal(mr.high_risk_flag, true);
+describe("plain English end-to-end", function () {
 
-    const kn = parse("Radha Devi, Ward 4, eelu maasa, BP nooru nalvattu by 90, kaalu ooppu", "kanglish");
-    assert.equal(kn.gestation_months, 7);
-    assert.equal(kn.bp_systolic, 140);
-    assert.ok(kn.symptoms.some(s => s.includes("swelling")));
-    assert.equal(kn.high_risk_flag, true);
+  it("parses the sample English visit note end to end", function () {
+    const f = parse(
+      "Sunita Devi, Ward 4, seven months pregnant, BP 140 over 90, swelling in both feet, iron tablets given, next visit Friday.",
+      "english"
+    );
+    assert.equal(f.name, "Sunita Devi");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a === "Given iron tablets"));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, true);
+    assert.ok(f.alert_reason.includes("High BP + Swelling"));
 
-    const ur = parse("Sita Devi, Ward 4, saat mahina, BP ek sau chaalis by nawwe, sujan, jumma", "urdish");
-    assert.equal(ur.bp_systolic, 140);
-    assert.equal(ur.bp_diastolic, 90);
-    assert.ok(ur.next_visit);
+    const rb = generateReadback(f, "english");
+    assert.ok(rb.includes("Sunita Devi"));
+    assert.ok(rb.includes("7 months"));
+    assert.ok(rb.includes("140 over 90"));
+    assert.ok(rb.includes("Is this correct?"));
 
-    const as = parse("Anita Devi, Ward 4, haat maah, BP ek xaa sollis by 90, sujan, xukrobar", "axomish");
-    assert.equal(as.gestation_months, 7);
-    assert.equal(as.bp_systolic, 140);
-    assert.ok(as.next_visit);
+    const sms = generatePHCSMS(f);
+    assert.ok(sms.includes("Sunita Devi"));
+    assert.ok(sms.includes("140/90 mmHg"));
+  });
 
-    const ne = parse("Meena Devi, Ward 4, saat mahina, BP ek saya chalis by 90, sujan, shukrabar", "nepali");
-    assert.equal(ne.gestation_months, 7);
-    assert.equal(ne.bp_systolic, 140);
-    assert.ok(ne.next_visit);
+  it("handles spoken English ward, ordinal month, spoken BP, and swollen feet", function () {
+    const f = parse(
+      "Kavita Yadav, ward four, eighth month pregnant, blood pressure one hundred forty over ninety, both feet swollen, calcium tablets given, next visit Monday.",
+      "english"
+    );
+    assert.equal(f.name, "Kavita Yadav");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 8);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a === "Given calcium tablets"));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("handles 7th month, spoken BP >= 160, and advised action in plain English", function () {
+    const f = parse(
+      "Meena Sharma, Ward 2, 7th month, BP one sixty over one hundred, blurred vision, folic acid advised, next visit in 5 days.",
+      "english"
+    );
+    assert.equal(f.name, "Meena Sharma");
+    assert.equal(f.ward, 2);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 160);
+    assert.equal(f.bp_diastolic, 100);
+    assert.ok(f.symptoms.some(s => s.includes("blurred vision")));
+    assert.ok(f.actions.some(a => a === "Advised folic acid"));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, true);
+  });
+
+  it("handles routine English visit and English voice intents", function () {
+    const f = parse(
+      "Lakshmi Bai, Ward 3, six months, BP 120 over 80, fever, ORS given, next visit Tuesday.",
+      "english"
+    );
+    assert.equal(f.gestation_months, 6);
+    assert.equal(f.bp_systolic, 120);
+    assert.equal(f.bp_diastolic, 80);
+    assert.equal(f.high_risk_flag, false);
+
+    assert.equal(detectIntent("yes please").type, "CONFIRM");
+    const edit = detectIntent("no, BP is 120 over 80");
+    assert.equal(edit.type, "EDIT_FIELD");
+    assert.equal(edit.value.systolic, 120);
+    assert.equal(edit.value.diastolic, 80);
+    assert.equal(detectIntent("today's summary").type, "DAILY_SUMMARY");
   });
 });

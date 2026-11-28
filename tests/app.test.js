@@ -31,10 +31,17 @@ function makeClassList(initial) {
 }
 
 function makeEl(id, initialClasses) {
+  let _text = "";
+  let _html = "";
   return {
     id,
-    textContent: "",
-    innerHTML: "",
+    get textContent() { return _text; },
+    set textContent(v) {
+      _text = v == null ? "" : String(v);
+      _html = _text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    },
+    get innerHTML() { return _html; },
+    set innerHTML(v) { _html = v == null ? "" : String(v); },
     value: "",
     placeholder: "",
     checked: false,
@@ -128,7 +135,7 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     elements.get("mic-btn").onclick();
 
     assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
-    assert.match(elements.get("error-text").textContent, /not supported/i);
+    assert.match(elements.get("error-text").textContent, /supported/i);
     assert.equal(elements.get("type-toggle").style.display, "none");
     assert.equal(elements.get("quick-input-row").style.display, "");
   });
@@ -227,14 +234,14 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
 
     elements.get("btn-export-csv").onclick();
     assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
-    assert.match(elements.get("error-text").textContent, /no visits/i);
+    assert.match(elements.get("error-text").textContent, /visits/i);
 
     elements.get("error-close").onclick();
     assert.equal(elements.get("error-banner").classList.contains("hidden"), true);
 
     elements.get("btn-export-fhir").onclick();
     assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
-    assert.match(elements.get("error-text").textContent, /no visits/i);
+    assert.match(elements.get("error-text").textContent, /visits/i);
   });
 
   it("handles language switching safely even when #no-visits-text is not in the DOM", function () {
@@ -248,29 +255,52 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     assert.equal(elements.get("helper-text").textContent, "Maatladi save cheyyandi");
   });
 
-  it("switches cleanly across all 14 supported Indian languages", function () {
+  it("switches cleanly across the three supported languages and updates UI and error strings", function () {
     const { elements } = bootApp();
     const langEl = elements.get("lang-select");
     const langs = [
-      ["hinglish", "Bol kar darj karein"],
-      ["banglish", "Bole record korun"],
-      ["minglish", "Bolun nond kara"],
-      ["tenglish", "Maatladi save cheyyandi"],
-      ["tanglish", "Pesi pathivu seyyungal"],
-      ["ginglish", "Boline nondh karo"],
-      ["urdish", "Bol kar darj karein"],
-      ["kanglish", "Maatanaadi daakhalisi"],
-      ["odinglish", "Kahi record karantu"],
-      ["manglish", "Samsaarichu rekhappeduthuka"],
-      ["punglish", "Bol ke darj karo"],
-      ["axomish", "Koi record korok"],
-      ["nepali", "Bolera darta garnuhos"],
-      ["english", "Speak to record"]
+      ["hinglish", "Bol kar darj karein", /supported nahi/i],
+      ["tenglish", "Maatladi save cheyyandi", /support ledu/i],
+      ["english", "Speak to record", /not supported/i]
     ];
-    for (const [code, expectedHelper] of langs) {
+    for (const [code, expectedHelper, expectedErr] of langs) {
       langEl.value = code;
       assert.doesNotThrow(() => langEl.onchange.call(langEl));
       assert.equal(elements.get("helper-text").textContent, expectedHelper);
+
+      elements.get("mic-btn").onclick();
+      assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+      assert.match(elements.get("error-text").textContent, expectedErr);
+      elements.get("error-close").onclick();
     }
+  });
+
+  it("processes and saves the plain English sample visit end to end", function () {
+    const { elements } = bootApp();
+    const langEl = elements.get("lang-select");
+    langEl.value = "english";
+    langEl.onchange.call(langEl);
+
+    elements.get("quick-input").value =
+      "Sunita Devi, Ward 4, seven months pregnant, BP 140 over 90, swelling in both feet, iron tablets given, next visit Friday.";
+    elements.get("quick-submit").onclick();
+
+    assert.equal(elements.get("review-sheet").classList.contains("open"), true);
+    assert.ok(elements.get("review-fields").innerHTML.includes("Sunita Devi"));
+    assert.ok(elements.get("review-fields").innerHTML.includes("7 months"));
+    assert.ok(elements.get("review-fields").innerHTML.includes("140 / 90"));
+    assert.ok(elements.get("review-risk-banner").innerHTML.includes("High BP + Swelling"));
+
+    elements.get("btn-confirm").onclick();
+    assert.ok(elements.get("visits-list").innerHTML.includes("Sunita Devi"));
+    assert.ok(elements.get("visits-list").innerHTML.includes("7 months"));
+  });
+
+  it("lists strictly three options in index.html #lang-select", function () {
+    const html = fs.readFileSync(path.join(__dirname, "../app/index.html"), "utf8");
+    const selectMatch = html.match(/<select[^>]*id="lang-select"[^>]*>([\s\S]*?)<\/select>/);
+    assert.ok(selectMatch, "#lang-select should exist in index.html");
+    const values = [...selectMatch[1].matchAll(/<option\s+value="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(values, ["hinglish", "tenglish", "english"]);
   });
 });
