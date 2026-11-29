@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0F766E">
+  <meta name="theme-color" content="#163026">
   <meta name="description" content="AshaVani – Offline voice field logger for ASHA/Anganwadi health workers">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>AshaVani 🎙️</title>
@@ -13,21 +13,7 @@
 </head>
 <body>
 
-<div id="app">
-
-  <!-- Header -->
-  <header class="header" role="banner">
-    <h1>🎙️ AshaVani</h1>
-    <div class="header-right">
-      <select id="lang-select" aria-label="Language">
-        <option value="hinglish">हिंदी / Hinglish</option>
-        <option value="tenglish">తెలుగు / Tenglish</option>
-        <option value="english">English</option>
-      </select>
-      <span id="online-badge" class="online-badge">Online</span>
-      <button id="btn-settings" aria-label="Settings">⚙️</button>
-    </div>
-  </header>
+<div id="app" class="app-shell">
 
   <!-- Noise banner -->
   <div id="noise-banner" class="noise-banner hidden" role="alert">
@@ -43,72 +29,157 @@
     <button id="error-close" aria-label="Dismiss error message">✕</button>
   </div>
 
-  <!-- Voice stage -->
-  <div class="voice-stage">
-    <p class="helper-text" id="helper-text">Bol kar darj karein</p>
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-    <div class="waveform" id="waveform" aria-hidden="true"></div>
+  <!-- Collapsible Sidebar (all secondary components) -->
+  <aside id="sidebar" class="sidebar" aria-label="Workspace tools and saved visits">
 
-    <button class="mic-btn idle" id="mic-btn" aria-label="Start recording">
-      <svg viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-    </button>
-    <p class="listening-label" id="listening-label" style="display:none;">
-      <span class="dot"></span> <span id="listening-text">Sun rahi hoon…</span>
-    </p>
-
-    <!-- Transcript preview -->
-    <div class="transcript-box" id="transcript-box" style="display:none;">
-      <div class="label" id="transcript-label">Transcript</div>
-      <div id="transcript-text"></div>
+    <!-- Sidebar Header -->
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">AshaVani</span>
+      </div>
+      <div class="sidebar-header-actions">
+        <span id="online-badge" class="online-badge">Online</span>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">⚙️</button>
+        <button id="sidebar-close" class="icon-btn sidebar-close-btn" aria-label="Close sidebar" title="Close">✕</button>
+      </div>
     </div>
 
-    <!-- Speaking indicator -->
-    <div class="speaking-box" id="speaking-box" style="display:none;">
-      <div class="speaking-dots"><span></span><span></span><span></span></div>
-      <span id="speaking-text"></span>
-    </div>
+    <!-- Scrollable Sidebar Body -->
+    <div class="sidebar-body">
 
-    <!-- Quick text input -->
-    <button class="type-toggle" id="type-toggle" aria-label="Type visit note instead of speaking">⌨️ Type instead</button>
-    <div class="quick-input-row" id="quick-input-row" style="display:none;">
-      <input type="text" id="quick-input" placeholder="Type karein…" aria-label="Type visit note">
-      <button id="quick-submit" aria-label="Submit typed visit note">Go</button>
-    </div>
-  </div>
+      <!-- Language Selector -->
+      <section class="sidebar-card" aria-label="Language selection">
+        <div class="sidebar-card-label">Language</div>
+        <select id="lang-select" class="sidebar-select" aria-label="Language">
+          <option value="hinglish">हिंदी / Hinglish</option>
+          <option value="tenglish">తెలుగు / Tenglish</option>
+          <option value="english">English</option>
+        </select>
+      </section>
 
-  <!-- Tabs -->
-  <div class="tab-bar" role="tablist" aria-label="Visit sections">
-    <button class="tab-btn active" data-tab="visits" id="tab-visits-btn" role="tab" aria-selected="true" aria-controls="tab-visits">Visits</button>
-    <button class="tab-btn" data-tab="drafts" id="tab-drafts-btn" role="tab" aria-selected="false" aria-controls="tab-drafts">Drafts</button>
-  </div>
+      <!-- Quick Actions & Type Fallback -->
+      <section class="sidebar-card" aria-label="Quick actions and typing">
+        <div class="quick-actions-grid">
+          <button id="btn-open-summary" class="action-pill" aria-label="Open daily summary">
+            <span aria-hidden="true">📊</span>
+            <span id="open-summary-label">Aaj Ka Summary</span>
+          </button>
+          <button id="btn-open-manual" class="action-pill" aria-label="Open manual visit entry">
+            <span aria-hidden="true">✏️</span>
+            <span id="open-manual-label">Manual Entry</span>
+          </button>
+        </div>
 
-  <!-- Visits tab -->
-  <div class="tab-panel active main-content" id="tab-visits">
-    <div class="visits-section">
-      <h3 id="visits-heading">Aaj Ki Visits <span class="count" id="visit-count"></span></h3>
-      <div id="visits-list">
-        <div class="empty-state" id="empty-state">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-          <p id="no-visits-text">Abhi tak koi visit record nahi hui</p>
+        <button class="type-toggle" id="type-toggle" aria-label="Type visit note instead of speaking">⌨️ Type instead</button>
+        <div class="quick-input-row" id="quick-input-row" style="display:none;">
+          <input type="text" id="quick-input" placeholder="Type karein…" aria-label="Type visit note">
+          <button id="quick-submit" aria-label="Submit typed visit note">Go</button>
+        </div>
+      </section>
+
+      <!-- Tabs (Visits / Drafts) -->
+      <div class="tab-bar" role="tablist" aria-label="Visit sections">
+        <button class="tab-btn active" data-tab="visits" id="tab-visits-btn" role="tab" aria-selected="true" aria-controls="tab-visits">Visits</button>
+        <button class="tab-btn" data-tab="drafts" id="tab-drafts-btn" role="tab" aria-selected="false" aria-controls="tab-drafts">Drafts</button>
+      </div>
+
+      <!-- Visits tab -->
+      <div class="tab-panel active main-content" id="tab-visits">
+        <div class="visits-section">
+          <h3 id="visits-heading">Aaj Ki Visits <span class="count" id="visit-count"></span></h3>
+          <div id="visits-list">
+            <div class="empty-state" id="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+              <p id="no-visits-text">Abhi tak koi visit record nahi hui</p>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Drafts tab -->
-  <div class="tab-panel main-content" id="tab-drafts">
-    <div class="visits-section">
-      <h3 id="drafts-heading">Drafts</h3>
-      <div id="drafts-list">
-        <div class="empty-state"><p id="no-drafts-text">No drafts saved</p></div>
+      <!-- Drafts tab -->
+      <div class="tab-panel main-content" id="tab-drafts">
+        <div class="visits-section">
+          <h3 id="drafts-heading">Drafts</h3>
+          <div id="drafts-list">
+            <div class="empty-state"><p id="no-drafts-text">No drafts saved</p></div>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Disclaimer footer -->
-  <div class="disclaimer">
-    <p id="disclaimer-text">Records &amp; flags for PHC doctor review only. Not a medical diagnosis.</p>
-  </div>
+      <!-- Test scenarios bar (inside sidebar) -->
+      <div class="test-bar" id="test-bar">
+        <button class="test-bar-toggle" id="test-toggle" aria-expanded="false" aria-controls="test-buttons" aria-label="Toggle test scenarios">▶ Test Scenarios</button>
+        <div class="test-buttons hidden" id="test-buttons">
+          <button class="test-btn" data-scenario="1" aria-label="Run test scenario 1: High-Risk Hindi">🔴 High-Risk Hindi</button>
+          <button class="test-btn" data-scenario="2" aria-label="Run test scenario 2: High-Risk Telugu">🔴 High-Risk Telugu</button>
+          <button class="test-btn" data-scenario="3" aria-label="Run test scenario 3: Noisy or Missing BP">🟡 Noisy / Missing BP</button>
+          <button class="test-btn" data-scenario="4" aria-label="Run test scenario 4: Voice Correction">🔧 Voice Correction</button>
+          <button class="test-btn" data-scenario="5" aria-label="Run test scenario 5: Daily Summary">📊 Daily Summary</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Disclaimer footer inside sidebar -->
+    <div class="disclaimer">
+      <p id="disclaimer-text">Records &amp; flags for PHC doctor review only. Not a medical diagnosis.</p>
+    </div>
+
+  </aside>
+
+  <!-- Main Home Stage (Big Heading + Mic Button) -->
+  <main class="home-main" role="main">
+    <div class="aurora-glow aurora-1" aria-hidden="true"></div>
+    <div class="aurora-glow aurora-2" aria-hidden="true"></div>
+
+    <header class="home-topbar" role="banner">
+      <button id="sidebar-toggle" class="sidebar-toggle-btn" aria-label="Toggle menu and saved visits" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="17" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <span class="sidebar-toggle-label">Menu</span>
+        <span id="sidebar-badge" class="sidebar-badge hidden">0</span>
+      </button>
+    </header>
+
+    <section class="voice-stage" aria-label="Voice visit recorder">
+      <div class="hero-eyebrow">ASHA VOICE FIELD REGISTER</div>
+      <h1 class="hero-title">AshaVani</h1>
+      <p class="helper-text" id="helper-text">Bol kar darj karein</p>
+
+      <div class="mic-orbit">
+        <div class="mic-ring ring-outer" aria-hidden="true"></div>
+        <div class="mic-ring ring-inner" aria-hidden="true"></div>
+        <button class="mic-btn idle" id="mic-btn" aria-label="Start recording">
+          <svg viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+      </div>
+
+      <div class="waveform" id="waveform" aria-hidden="true"></div>
+
+      <p class="listening-label" id="listening-label" style="display:none;">
+        <span class="dot"></span> <span id="listening-text">Sun rahi hoon…</span>
+      </p>
+
+      <!-- Transcript preview (shown while listening / after capture) -->
+      <div class="transcript-box" id="transcript-box" style="display:none;">
+        <div class="label" id="transcript-label">Transcript</div>
+        <div id="transcript-text"></div>
+      </div>
+
+      <!-- Speaking indicator (shown during TTS readback) -->
+      <div class="speaking-box" id="speaking-box" style="display:none;">
+        <div class="speaking-dots"><span></span><span></span><span></span></div>
+        <span id="speaking-text"></span>
+      </div>
+    </section>
+  </main>
 
   <!-- Review bottom sheet -->
   <div class="overlay" id="review-overlay"></div>
@@ -177,7 +248,7 @@
     <div class="modal-body">
       <button class="modal-close" id="settings-close" aria-label="Close settings">✕</button>
       <h2 id="settings-heading">Settings</h2>
-      <h3 id="settings-provider-heading" style="font-size:13px;color:var(--slate-600);margin-bottom:8px;">Voice Provider</h3>
+      <h3 id="settings-provider-heading" style="font-size:13px;color:var(--ink-muted);margin-bottom:8px;">Voice Provider</h3>
       <div class="provider-card">
         <div class="name">Local Mode (Web Speech API)</div>
         <div class="status status-active">Active — No keys needed</div>
@@ -190,23 +261,11 @@
         <div class="name">BHASHINI (MeitY Indic Voice)</div>
         <div class="status status-nokey" id="bhashini-status">Key not set (add VITE_BHASHINI_API_KEY in .env)</div>
       </div>
-      <hr style="margin:14px 0;border:none;border-top:1px solid var(--slate-200);">
+      <hr class="modal-divider">
       <label class="settings-check-label" for="sim-offline">
         <input type="checkbox" id="sim-offline" aria-label="Simulate Offline" style="width:20px;height:20px;">
         <span id="sim-offline-text">Simulate Offline</span>
       </label>
-    </div>
-  </div>
-
-  <!-- Test scenarios bar -->
-  <div class="test-bar" id="test-bar">
-    <button class="test-bar-toggle" id="test-toggle" aria-expanded="false" aria-controls="test-buttons" aria-label="Toggle test scenarios">▶ Test Scenarios</button>
-    <div class="test-buttons hidden" id="test-buttons">
-      <button class="test-btn" data-scenario="1" aria-label="Run test scenario 1: High-Risk Hindi">🔴 High-Risk Hindi</button>
-      <button class="test-btn" data-scenario="2" aria-label="Run test scenario 2: High-Risk Telugu">🔴 High-Risk Telugu</button>
-      <button class="test-btn" data-scenario="3" aria-label="Run test scenario 3: Noisy or Missing BP">🟡 Noisy / Missing BP</button>
-      <button class="test-btn" data-scenario="4" aria-label="Run test scenario 4: Voice Correction">🔧 Voice Correction</button>
-      <button class="test-btn" data-scenario="5" aria-label="Run test scenario 5: Daily Summary">📊 Daily Summary</button>
     </div>
   </div>
 

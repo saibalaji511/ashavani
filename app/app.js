@@ -102,11 +102,17 @@
     var t = getLangTexts(language);
     var heading = document.getElementById("visits-heading");
     var list = document.getElementById("visits-list");
+    var badge = document.getElementById("sidebar-badge");
 
     /* filter to today's visits */
     var todayStart = new Date(); todayStart.setHours(0,0,0,0);
     var todayISO = todayStart.toISOString();
     var todayVisits = visits.filter(function(v){ return v.timestamp >= todayISO; });
+
+    if (badge) {
+      badge.textContent = String(todayVisits.length);
+      badge.classList.toggle("hidden", todayVisits.length === 0);
+    }
 
     heading.innerHTML = t.todayVisits + (todayVisits.length ? ' <span class="count">(' + todayVisits.length + ')</span>' : '');
 
@@ -748,11 +754,67 @@
 
   function clearNoise() { document.getElementById("noise-banner").classList.add("hidden"); }
 
+  /* ── Sidebar drawer / collapse ─────────────────────────────── */
+
+  function isDesktopSidebar() {
+    return typeof window.innerWidth === "number" && window.innerWidth >= 960;
+  }
+
+  function openSidebar() {
+    var sb = document.getElementById("sidebar");
+    var ov = document.getElementById("sidebar-overlay");
+    var tog = document.getElementById("sidebar-toggle");
+    if (!sb) return;
+    if (isDesktopSidebar()) {
+      sb.classList.remove("collapsed");
+      if (tog) tog.setAttribute("aria-expanded", "true");
+    } else {
+      sb.classList.add("open");
+      if (ov) ov.classList.add("open");
+      if (tog) tog.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function closeSidebar() {
+    var sb = document.getElementById("sidebar");
+    var ov = document.getElementById("sidebar-overlay");
+    var tog = document.getElementById("sidebar-toggle");
+    if (!sb) return;
+    if (isDesktopSidebar()) {
+      sb.classList.add("collapsed");
+    } else {
+      sb.classList.remove("open");
+      if (ov) ov.classList.remove("open");
+    }
+    if (tog) tog.setAttribute("aria-expanded", "false");
+  }
+
+  function syncSidebarAria() {
+    var sb = document.getElementById("sidebar");
+    var tog = document.getElementById("sidebar-toggle");
+    if (!sb || !tog) return;
+    var expanded = isDesktopSidebar() ? !sb.classList.contains("collapsed") : sb.classList.contains("open");
+    tog.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
+
+  function toggleSidebar() {
+    var sb = document.getElementById("sidebar");
+    if (!sb) return;
+    if (isDesktopSidebar()) {
+      if (sb.classList.contains("collapsed")) openSidebar();
+      else closeSidebar();
+    } else {
+      if (sb.classList.contains("open")) closeSidebar();
+      else openSidebar();
+    }
+  }
+
   /* ── Quick text input ──────────────────────────────────────── */
 
   function showQuickInput() {
     document.getElementById("type-toggle").style.display = "none";
     document.getElementById("quick-input-row").style.display = "";
+    openSidebar();
   }
 
   function submitQuickInput() {
@@ -846,6 +908,8 @@
     setText("btn-export-fhir", t.exportFhirBtn);
     setText("btn-close-summary", t.closeBtn);
     setText("manual-heading", t.manualTitle);
+    setText("open-summary-label", t.summaryTitle);
+    setText("open-manual-label", t.manualTitle);
     setText("m-name-label", fl.name);
     setText("m-ward-label", fl.ward);
     setText("m-gest-label", fl.gestation);
@@ -981,6 +1045,20 @@
       updateOnlineBadge();
       if (isEffectivelyOnline()) syncOffline();
     };
+
+    /* Sidebar & quick actions */
+    syncSidebarAria();
+    window.addEventListener("resize", syncSidebarAria);
+    var sbToggle = document.getElementById("sidebar-toggle");
+    if (sbToggle) sbToggle.onclick = toggleSidebar;
+    var sbClose = document.getElementById("sidebar-close");
+    if (sbClose) sbClose.onclick = closeSidebar;
+    var sbOverlay = document.getElementById("sidebar-overlay");
+    if (sbOverlay) sbOverlay.onclick = closeSidebar;
+    var openSumBtn = document.getElementById("btn-open-summary");
+    if (openSumBtn) openSumBtn.onclick = openSummary;
+    var openManBtn = document.getElementById("btn-open-manual");
+    if (openManBtn) openManBtn.onclick = function() { openManualEntry(); };
 
     /* Test scenarios */
     document.getElementById("test-toggle").onclick = function() {

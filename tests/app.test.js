@@ -303,4 +303,26 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     const values = [...selectMatch[1].matchAll(/<option\s+value="([^"]+)"/g)].map(m => m[1]);
     assert.deepEqual(values, ["hinglish", "tenglish", "english"]);
   });
+
+  it("places secondary components in #sidebar and keeps #mic-btn + heading on home, with working sidebar toggle", function () {
+    const html = fs.readFileSync(path.join(__dirname, "../app/index.html"), "utf8");
+    const sidebarStart = html.indexOf('<aside id="sidebar"');
+    const sidebarEnd = html.indexOf("</aside>");
+    assert.ok(sidebarStart !== -1 && sidebarEnd !== -1, "#sidebar aside should exist");
+    const sidebarHtml = html.slice(sidebarStart, sidebarEnd);
+    const mainHtml = html.slice(html.indexOf('<main class="home-main"'), html.indexOf("</main>"));
+
+    assert.ok(mainHtml.includes('id="mic-btn"'), "home main should include #mic-btn");
+    assert.ok(mainHtml.includes('<h1 class="hero-title">AshaVani</h1>'), "home main should include big hero heading");
+    assert.ok(sidebarHtml.includes('id="lang-select"'), "sidebar should include #lang-select");
+    assert.ok(sidebarHtml.includes('id="visits-list"'), "sidebar should include #visits-list");
+    assert.ok(sidebarHtml.includes('id="drafts-list"'), "sidebar should include #drafts-list");
+    assert.ok(sidebarHtml.includes('id="test-bar"'), "sidebar should include #test-bar");
+
+    const { elements } = bootApp();
+    elements.get("sidebar-toggle").onclick();
+    assert.equal(elements.get("sidebar").classList.contains("open"), true);
+    elements.get("sidebar-close").onclick();
+    assert.equal(elements.get("sidebar").classList.contains("open"), false);
+  });
 });
