@@ -393,4 +393,24 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     elements.get("ai-send").onclick();
     assert.ok(elements.get("ai-messages").children.length >= 3);
   });
+
+  it("satisfies submission config requirements (Docker, .env.example, no .env, all app assets present)", function () {
+    const root = path.join(__dirname, "..");
+    const compose = fs.readFileSync(path.join(root, "docker-compose.yml"), "utf8");
+    const dockerfile = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
+    const nginxConf = fs.readFileSync(path.join(root, "nginx/default.conf"), "utf8");
+    const envExample = fs.readFileSync(path.join(root, ".env.example"), "utf8");
+
+    assert.match(compose, /ports:\s*\n\s*-\s*["']?8080:80["']?/);
+    assert.doesNotMatch(compose, /env_file/i);
+    assert.match(dockerfile, /COPY\s+nginx\/default\.conf\s+\/etc\/nginx\/conf\.d\/default\.conf/);
+    assert.match(dockerfile, /COPY\s+app\/\s+\/usr\/share\/nginx\/html\//);
+    assert.match(nginxConf, /index\s+index\.html;/);
+    assert.ok(envExample.includes("VITE_SARVAM_API_KEY") && envExample.includes("VITE_BHASHINI_API_KEY"));
+    assert.equal(fs.existsSync(path.join(root, ".env")), false);
+
+    for (const asset of ["index.html", "style.css", "parser.js", "storage.js", "assistant.js", "app.js", "sw.js", "manifest.json", "icon.svg"]) {
+      assert.equal(fs.existsSync(path.join(root, "app", asset)), true, `Missing app/${asset}`);
+    }
+  });
 });

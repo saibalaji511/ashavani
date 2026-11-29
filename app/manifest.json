@@ -4,8 +4,8 @@
   "description": "Offline voice field logger for ASHA/Anganwadi health workers",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0F766E",
+  "background_color": "#FAF6F0",
+  "theme_color": "#163026",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]

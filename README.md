@@ -1,8 +1,9 @@
 # AshaVani 🎙️
 
-**Offline-first, hands-free voice field logger for India's ASHA and Anganwadi frontline health workers.**
+**Offline-capable, hands-free voice field logger for India's ASHA and Anganwadi frontline health workers.**
 
 > Built for Scaler × Wispr Flow Hackathon Round 2 — Healthcare Access
+> Records save offline; browser speech recognition usually needs a connection (with typed & manual fallback).
 
 ---
 
@@ -77,24 +78,26 @@ App extracts 7 fields, evaluates risk rules, and reads back:
 ```
 app/
 ├── index.html      Single-page HTML
-├── style.css       Mobile-first CSS (no framework)
-├── parser.js       Mixed-language parser + risk rules
+├── style.css       Warm Paper & Forest Register CSS (no framework)
+├── parser.js       Mixed & native-script parser + clinical risk rules
+├── assistant.js    Rule-based offline assistant
 ├── storage.js      localStorage persistence & offline sync helpers
-├── app.js          Main app logic, voice flow, UI
-├── sw.js           Service worker (offline-first)
+├── app.js          Main app logic, voice flow, modals, SMS & UI
+├── sw.js           Service worker (offline cache fallback)
 ├── icon.svg        App icon
 └── manifest.json   PWA manifest
 
 tests/
 ├── parser.test.js  Parser, clinical risk & export unit tests
 ├── storage.test.js Draft persistence, corruption, quota & offline sync tests
-└── app.test.js     SpeechRecognition, TTS, clipboard & UI error-handling tests
+└── app.test.js     SpeechRecognition, TTS, clipboard, UI & assistant tests
 
 nginx/
-└── default.conf    Nginx config
+└── default.conf    Nginx config (serves app/ at /, SPA fallback)
 
-docker-compose.yml  Port 8080
+docker-compose.yml  Port 8080:80
 Dockerfile          nginx:alpine, no build step
+AshaVani_Pitch_Deck.pdf  13-slide submission pitch deck
 ```
 
 ---
@@ -149,7 +152,7 @@ cp .env.example .env
 
 ## Offline Behaviour & Manual Verification
 
-1. **Initial cache (Service Worker):** Open `http://localhost:8080` once while online so `sw.js` caches all assets (`/`, `/index.html`, `/style.css`, `/parser.js`, `/storage.js`, `/app.js`, `/icon.svg`, `/manifest.json`).
+1. **Initial cache (Service Worker):** Open `http://localhost:8080` once while online so `sw.js` caches all assets (`/`, `/index.html`, `/style.css`, `/parser.js`, `/storage.js`, `/assistant.js`, `/app.js`, `/icon.svg`, `/manifest.json`).
 2. **Offline load:** Open browser DevTools → **Network** → switch throttling to **Offline**, then reload the page. The app loads cleanly from the Service Worker cache.
 3. **Offline visit capture:** While offline (or with **Settings → Simulate Offline** checked), run Test Scenario 1 or enter a visit and confirm (**"Haan — Save"**). The saved card displays `⏳ Waiting to sync (Demo)`.
 4. **Sync when back online:** Switch DevTools Network back to **Online** (or uncheck **Simulate Offline**). Pending visits automatically transition to `✓ Synced (Demo)` and persist across reload.
