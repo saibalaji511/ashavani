@@ -3,9 +3,9 @@
    Screens, voice flow, storage (localStorage), draft persistence
    ─────────────────────────────────────────────────────────────── */
 
-/* global parseVisitTranscript, evaluateRisk, detectIntent, generateReadback,
-          generatePHCSMS, getLangTexts, exportPoshanCSV, exportABDMFHIR,
-          SEED_PATIENTS, Storage */
+/* global parseVisitTranscript, applyCorrectionTranscript, evaluateRisk, detectIntent,
+          generateReadback, generatePHCSMS, getLangTexts, exportPoshanCSV, exportABDMFHIR,
+          SEED_PATIENTS, Storage, askPersonalAssistant */
 
 (function () {
   "use strict";
@@ -24,6 +24,12 @@
   var animFrame = null;
   var failedAttempts = 0;
   var activeReviewFields = null;
+  var editingContext = null;    // { mode: "new" | "review" | "visit", visitId?: number, raw_transcript?: string }
+  var activeDetailVisitId = null;
+  var phcPhone = "";
+  var aiInitialized = false;
+  var aiListening = false;
+  var aiRecognition = null;
   var simulateOffline = false;
   var listenTimeout = null;
   var errorTimer = null;
@@ -130,29 +136,89 @@
       var syncLabel = v.sync_status === "synced" ? (t.syncSynced || "✓ Synced (Demo)") : (t.syncOffline || "⏳ Waiting to sync (Demo)");
       var smsBadge = v.phc_sms_sent ? '<span class="sms-badge">' + esc(t.smsSentBadge || "SMS Sent") + '</span>' : '';
       var alertLine = v.alert_reason ? '<div class="alert-reason">⚠ ' + esc(v.alert_reason) + '</div>' : '';
-      var sympLine = (v.symptoms && v.symptoms.length) ? '<div style="font-size:12px">' + esc(v.symptoms.join(", ")) + '</div>' : '';
+      var sympLine = (v.symptoms && v.symptoms.length) ? '<div class="details">' + esc(v.symptoms.join(", ")) + '</div>' : '';
+      var actLine = (v.actions && v.actions.length) ? '<div class="details">' + esc(v.actions.join(", ")) + '</div>' : '';
+      var nextLine = v.next_visit ? '<div class="details">' + esc((t.fieldLabels && t.fieldLabels.nextVisit) || "Next Visit") + ': ' + esc(v.next_visit) + '</div>' : '';
+      var scriptLine = (v.raw_transcript && v.raw_transcript !== "manual_entry")
+        ? '<div class="visit-transcript-snippet">"' + esc(v.raw_transcript.length > 72 ? v.raw_transcript.slice(0, 72) + "…" : v.raw_transcript) + '"</div>'
+        : '';
 
       return '<div class="' + cls + '" data-id="' + v.id + '">' +
         '<div class="name">' + esc(v.name || "Unknown") + ' ' + badge + '</div>' +
         '<div class="details">Ward ' + (v.ward||"?") + ' • ' + (v.gestation_months||"?") + ' ' + esc(t.gestUnit || "months") + ' • BP ' + (v.bp_systolic||"?") + '/' + (v.bp_diastolic||"?") + '</div>' +
-        sympLine + alertLine +
+        sympLine + actLine + nextLine + scriptLine + alertLine +
         '<div class="card-footer">' +
           '<div><span class="' + syncCls + '">' + esc(syncLabel) + '</span> ' + smsBadge + '</div>' +
           '<div class="card-actions">' +
             '<label><input type="checkbox" class="gov-check" data-id="' + v.id + '" aria-label="Mark entered in government app for ' + esc(v.name || "visit") + '" ' + (v.gov_app_entered ? "checked" : "") + '> ' + esc(t.govAppLabel || "Gov App") + '</label>' +
+            '<button class="btn-visit-action btn-view-visit" data-id="' + v.id + '" aria-label="View saved script and details for ' + esc(v.name || "visit") + '">👁 Details</button>' +
+            '<button class="btn-visit-action sms-btn-inline btn-visit-sms" data-id="' + v.id + '" aria-label="Share visit via SMS for ' + esc(v.name || "visit") + '">📱 SMS</button>' +
             '<button class="btn-copy" data-id="' + v.id + '" aria-label="Copy visit summary for ' + esc(v.name || "visit") + '">' + esc(t.copyBtn || "📋 Copy") + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
     }).join("");
 
-    /* event delegation for copy & gov checkbox */
+    /* event delegation for view, sms, copy & gov checkbox */
+    list.querySelectorAll(".btn-view-visit").forEach(function(btn) {
+      btn.onclick = function() { openVisitDetail(parseInt(btn.dataset.id, 10)); };
+    });
+    list.querySelectorAll(".btn-visit-sms").forEach(function(btn) {
+      btn.onclick = function() {
+        var v = visits.find(function(x){ return x.id === parseInt(btn.dataset.id, 10); });
+        if (v) openSmS(v);
+      };
+    });
     list.querySelectorAll(".btn-copy").forEach(function(btn) {
-      btn.onclick = function() { copyVisit(parseInt(btn.dataset.id)); };
+      btn.onclick = function() { copyVisit(parseInt(btn.dataset.id, 10)); };
     });
     list.querySelectorAll(".gov-check").forEach(function(cb) {
-      cb.onchange = function() { toggleGovApp(parseInt(cb.dataset.id), cb.checked); };
+      cb.onchange = function() { toggleGovApp(parseInt(cb.dataset.id, 10), cb.checked); };
     });
+  }
+
+  function openVisitDetail(id) {
+    var v = visits.find(function(x){ return x.id === id; });
+    if (!v) return;
+    activeDetailVisitId = id;
+    var t = getLangTexts(language);
+    var fl = t.fieldLabels || {};
+    var heading = document.getElementById("detail-heading");
+    if (heading) heading.textContent = v.name || "Saved Visit";
+
+    var banner = document.getElementById("detail-risk-banner");
+    if (banner) {
+      banner.innerHTML = v.high_risk_flag
+        ? '<div class="risk-banner high">⚠️ ' + esc(v.alert_reason || "High-Risk — PHC Doctor Review Needed") + '</div>'
+        : '<div class="risk-banner ok">' + esc(t.routineBanner || "✓ Routine — No alerts") + '</div>';
+    }
+
+    var fieldsEl = document.getElementById("detail-fields");
+    if (fieldsEl) {
+      var timeStr = v.timestamp ? new Date(v.timestamp).toLocaleString("en-IN") : "—";
+      fieldsEl.innerHTML = [
+        row(fl.name || "Name", v.name),
+        row(fl.ward || "Ward", v.ward),
+        row(fl.gestation || "Gestation", v.gestation_months ? v.gestation_months + " " + t.gestUnit : null),
+        row(fl.bp || "BP", v.bp_systolic ? v.bp_systolic + " / " + v.bp_diastolic : null),
+        row(fl.symptoms || "Symptoms", v.symptoms && v.symptoms.length ? v.symptoms.join(", ") : null),
+        row(fl.actions || "Actions", v.actions && v.actions.length ? v.actions.join(", ") : null),
+        row(fl.nextVisit || "Next Visit", v.next_visit),
+        row("Time Saved", timeStr)
+      ].join("");
+    }
+
+    var scriptEl = document.getElementById("detail-transcript");
+    if (scriptEl) {
+      scriptEl.textContent = v.raw_transcript || "—";
+    }
+    var modal = document.getElementById("visit-detail-modal");
+    if (modal) modal.classList.add("open");
+  }
+
+  function closeVisitDetail() {
+    var modal = document.getElementById("visit-detail-modal");
+    if (modal) modal.classList.remove("open");
   }
 
   function renderDrafts() {
@@ -506,17 +572,32 @@
           if (intent.type === "EDIT_FIELD" && intent.field === "bp" && intent.value) {
             activeReviewFields.bp_systolic = intent.value.systolic;
             activeReviewFields.bp_diastolic = intent.value.diastolic;
+            activeReviewFields.raw_transcript = (activeReviewFields.raw_transcript ? activeReviewFields.raw_transcript + " | " : "") + text;
             var risk = evaluateRisk(activeReviewFields);
             activeReviewFields.high_risk_flag = risk.high_risk_flag;
             activeReviewFields.alert_reason = risk.alert_reason;
+            saveCurrentDraft(activeReviewFields);
             showReview(activeReviewFields);
             var t = getLangTexts(language);
             speak(t.bpUpdate(intent.value.systolic, intent.value.diastolic));
             return;
           }
-          if (intent.type === "REJECT") { return; /* keep review open */ }
           if (intent.type === "DAILY_SUMMARY") { openSummary(); return; }
-          if (intent.type === "PHC_SMS") { openSmS(activeReviewFields); return; }
+          if (intent.type === "PHC_SMS" || intent.type === "PHC_SMS_CONFIRM") { openSmS(activeReviewFields); return; }
+        }
+        /* Apply partial corrections (name, ward, months, symptoms, actions, next visit, BP) */
+        if (typeof applyCorrectionTranscript === "function") {
+          var updatedFields = applyCorrectionTranscript(activeReviewFields, text, language);
+          if (updatedFields.length > 0) {
+            saveCurrentDraft(activeReviewFields);
+            showReview(activeReviewFields);
+            speak(generateReadback(activeReviewFields, language));
+            return;
+          }
+        }
+        if (intent && (intent.type === "REJECT" || intent.type === "EDIT_VOICE")) {
+          openManualEntry(activeReviewFields, { mode: "review" });
+          return;
         }
       }
 
@@ -530,10 +611,12 @@
         failedAttempts++;
         var t2 = getLangTexts(language);
         speak(t2.noiseWarn);
+        var partialNoisy = parseVisitTranscript(text, language);
         if (failedAttempts >= 2) {
           failedAttempts = 0;
-          var partial = parseVisitTranscript(text, language);
-          openManualEntry(partial.fields);
+          openManualEntry(partialNoisy.fields, { mode: "new" });
+        } else {
+          showReview(partialNoisy.fields);
         }
         return;
       }
@@ -548,7 +631,9 @@
 
       if (parsed.missing.length > 0 && parsed.confidence < 0.3) {
         failedAttempts++;
-        if (failedAttempts >= 2) { failedAttempts = 0; openManualEntry(fields); }
+        saveCurrentDraft(fields);
+        showReview(fields);
+        showError(errText().processFailed || "Some details were not recognized. Tap Edit to adjust or speak again.");
         return;
       }
 
@@ -570,8 +655,19 @@
     var container = document.getElementById("review-fields");
     var banner = document.getElementById("review-risk-banner");
     var smsBtn = document.getElementById("btn-review-sms");
+    var transcriptBox = document.getElementById("review-transcript-box");
     var t = getLangTexts(language);
     var fl = t.fieldLabels || {};
+
+    if (transcriptBox) {
+      if (fields.raw_transcript && fields.raw_transcript !== "manual_entry") {
+        transcriptBox.style.display = "";
+        transcriptBox.innerHTML = '<strong>' + esc(t.transcriptLabel || "Transcript") + '</strong>' + esc(fields.raw_transcript);
+      } else {
+        transcriptBox.style.display = "none";
+        transcriptBox.innerHTML = "";
+      }
+    }
 
     container.innerHTML = [
       row(fl.name || "Name", fields.name),
@@ -654,10 +750,14 @@
     document.getElementById("summary-drawer").classList.remove("open");
   }
 
-  /* ── Manual entry modal ────────────────────────────────────── */
+  /* ── Manual entry / Edit modal ─────────────────────────────── */
 
-  function openManualEntry(prefill) {
+  function openManualEntry(prefill, ctx) {
     prefill = prefill || {};
+    editingContext = ctx || { mode: "new", raw_transcript: prefill.raw_transcript || "manual_entry" };
+    if (!editingContext.raw_transcript && prefill.raw_transcript) {
+      editingContext.raw_transcript = prefill.raw_transcript;
+    }
     document.getElementById("m-name").value = prefill.name || "";
     document.getElementById("m-ward").value = prefill.ward || "";
     document.getElementById("m-gest").value = prefill.gestation_months || "";
@@ -676,19 +776,43 @@
   function saveManualEntry() {
     var fields = {
       name: document.getElementById("m-name").value.trim() || null,
-      ward: parseInt(document.getElementById("m-ward").value) || null,
-      gestation_months: parseInt(document.getElementById("m-gest").value) || null,
-      bp_systolic:  parseInt(document.getElementById("m-sys").value) || null,
-      bp_diastolic: parseInt(document.getElementById("m-dia").value) || null,
+      ward: parseInt(document.getElementById("m-ward").value, 10) || null,
+      gestation_months: parseInt(document.getElementById("m-gest").value, 10) || null,
+      bp_systolic:  parseInt(document.getElementById("m-sys").value, 10) || null,
+      bp_diastolic: parseInt(document.getElementById("m-dia").value, 10) || null,
       symptoms: document.getElementById("m-symptoms").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
       actions:  document.getElementById("m-actions").value.split(",").map(function(s){return s.trim();}).filter(Boolean),
       next_visit: document.getElementById("m-next").value || null,
-      raw_transcript: "manual_entry",
+      raw_transcript: (editingContext && editingContext.raw_transcript) ? editingContext.raw_transcript : "manual_entry",
       language_mode: language
     };
     var risk = evaluateRisk(fields);
     fields.high_risk_flag = risk.high_risk_flag;
     fields.alert_reason = risk.alert_reason;
+
+    if (editingContext && editingContext.mode === "review") {
+      activeReviewFields = Object.assign({}, activeReviewFields || {}, fields);
+      saveCurrentDraft(activeReviewFields);
+      closeManualEntry();
+      showReview(activeReviewFields);
+      editingContext = null;
+      return;
+    }
+
+    if (editingContext && editingContext.mode === "visit" && editingContext.visitId) {
+      var target = visits.find(function(x){ return x.id === editingContext.visitId; });
+      if (target) {
+        Object.assign(target, fields);
+        saveVisits();
+        renderVisits();
+        closeManualEntry();
+        openVisitDetail(target.id);
+        editingContext = null;
+        return;
+      }
+    }
+
+    editingContext = null;
     addVisit(fields);
     closeManualEntry();
     renderVisits();
@@ -697,9 +821,20 @@
   /* ── PHC SMS modal ─────────────────────────────────────────── */
 
   var smsFields = null;
+  function getCleanPhcPhone() {
+    return (phcPhone || "").replace(/[^\d+]/g, "");
+  }
+
   function openSmS(fields) {
     smsFields = fields;
     document.getElementById("sms-preview").textContent = generatePHCSMS(fields);
+    var note = document.getElementById("sms-recipient-note");
+    if (note) {
+      var clean = getCleanPhcPhone();
+      note.textContent = clean
+        ? ("Recipient: " + clean + " (change in Settings)")
+        : "No PHC phone saved — your SMS app will prompt you to pick a contact (set in Settings).";
+    }
     document.getElementById("sms-modal").classList.add("open");
   }
 
@@ -707,17 +842,56 @@
     document.getElementById("sms-modal").classList.remove("open");
   }
 
+  function markVisitSmsSent() {
+    if (smsFields && smsFields.id) {
+      var v = visits.find(function(x){ return x.id === smsFields.id; });
+      if (v) { v.phc_sms_sent = true; saveVisits(); renderVisits(); }
+    }
+  }
+
   function smsOpen() {
     var e = errText();
     try {
       var body = encodeURIComponent(generatePHCSMS(smsFields || {}));
-      var win = window.open("sms:?body=" + body, "_blank");
+      var recipient = getCleanPhcPhone();
+      var smsUri = "sms:" + recipient + "?body=" + body;
+      if (document.body && typeof document.createElement === "function") {
+        var link = document.createElement("a");
+        link.href = smsUri;
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        markVisitSmsSent();
+        return;
+      }
+      var win = window.open(smsUri, "_blank");
       if (!win) {
         showError(e.smsOpenBlocked || "Could not open SMS app automatically. Use Copy & Mark Sent instead.");
+      } else {
+        markVisitSmsSent();
       }
     } catch (err) {
       showError(e.smsOpenFailed || "Could not launch SMS app on this browser. Please copy the SMS text instead.");
     }
+  }
+
+  function smsShare() {
+    var text = generatePHCSMS(smsFields || {});
+    if (navigator.share) {
+      navigator.share({
+        title: "AshaVani Visit Alert",
+        text: text
+      }).then(function() {
+        markVisitSmsSent();
+      }).catch(function(err) {
+        if (err && err.name !== "AbortError") {
+          smsCopy();
+        }
+      });
+      return;
+    }
+    smsCopy();
   }
 
   function smsCopy() {
@@ -729,11 +903,7 @@
     }
     try {
       navigator.clipboard.writeText(text).then(function() {
-        /* mark sent on the visit */
-        if (smsFields && smsFields.id) {
-          var v = visits.find(function(x){ return x.id === smsFields.id; });
-          if (v) { v.phc_sms_sent = true; saveVisits(); renderVisits(); }
-        }
+        markVisitSmsSent();
         closeSmS();
       }).catch(function() {
         showError(e.smsCopyFailed || "Could not copy SMS automatically. Please copy from the preview box.");
@@ -839,8 +1009,130 @@
 
   /* ── Settings modal ────────────────────────────────────────── */
 
-  function openSettings() { document.getElementById("settings-modal").classList.add("open"); }
+  function loadPhcPhone() {
+    try { phcPhone = (localStorage && localStorage.getItem("ashavani_phc_phone")) || ""; } catch (e) { phcPhone = ""; }
+    var el = document.getElementById("phc-phone");
+    if (el) el.value = phcPhone;
+  }
+
+  function savePhcPhone(val) {
+    phcPhone = String(val || "").trim();
+    try { if (localStorage) localStorage.setItem("ashavani_phc_phone", phcPhone); } catch (e) { /* ignore */ }
+  }
+
+  function openSettings() { loadPhcPhone(); document.getElementById("settings-modal").classList.add("open"); }
   function closeSettings() { document.getElementById("settings-modal").classList.remove("open"); }
+
+  /* ── Personal AI Assistant ("Asha Sakhi") ──────────────────── */
+
+  function openAssistant(initialQuery) {
+    var modal = document.getElementById("ai-modal");
+    if (!modal) return;
+    modal.classList.add("open");
+    if (!aiInitialized && typeof askPersonalAssistant === "function") {
+      aiInitialized = true;
+      var welcome = askPersonalAssistant("", { visits: visits, drafts: drafts, language: language });
+      appendAiMessage("assistant", welcome.text, welcome.actions);
+    }
+    if (initialQuery) sendAssistantMessage(initialQuery);
+  }
+
+  function closeAssistant() {
+    if (aiListening && aiRecognition) { try { aiRecognition.stop(); } catch (e) {} aiListening = false; }
+    var mic = document.getElementById("ai-mic-btn");
+    if (mic) mic.classList.remove("recording");
+    var modal = document.getElementById("ai-modal");
+    if (modal) modal.classList.remove("open");
+  }
+
+  function appendAiMessage(role, text, actions) {
+    var box = document.getElementById("ai-messages");
+    if (!box) return;
+    var msg = document.createElement("div");
+    msg.className = "ai-msg " + role;
+    msg.textContent = text;
+    if (actions && actions.length) {
+      var actRow = document.createElement("div");
+      actRow.className = "ai-msg-actions";
+      actions.forEach(function (a) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ai-action-btn";
+        btn.textContent = a.label;
+        btn.onclick = function () {
+          if (a.type === "OPEN_SMS" && a.visitId) {
+            var v1 = visits.find(function (x) { return x.id === a.visitId; });
+            if (v1) { closeAssistant(); openSmS(v1); }
+          } else if (a.type === "OPEN_VISIT" && a.visitId) {
+            closeAssistant();
+            openVisitDetail(a.visitId);
+          } else if (a.type === "OPEN_SUMMARY") {
+            closeAssistant();
+            openSummary();
+          } else if (a.type === "PARSE_TO_REVIEW" && a.transcript) {
+            closeAssistant();
+            processTranscript(a.transcript, 0.95);
+          }
+        };
+        actRow.appendChild(btn);
+      });
+      msg.appendChild(actRow);
+    }
+    box.appendChild(msg);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendAssistantMessage(overrideText) {
+    var input = document.getElementById("ai-input");
+    var q = overrideText !== undefined ? String(overrideText).trim() : (input ? input.value.trim() : "");
+    if (!q) return;
+    if (overrideText === undefined && input) input.value = "";
+    appendAiMessage("user", q);
+    if (typeof askPersonalAssistant === "function") {
+      var reply = askPersonalAssistant(q, { visits: visits, drafts: drafts, language: language });
+      appendAiMessage("assistant", reply.text, reply.actions);
+      speak(reply.text);
+    }
+  }
+
+  function startAssistantVoice() {
+    var e = errText();
+    if (!SpeechRecognition) {
+      showError(e.speechUnsupported || "Voice recognition is not supported in this browser. Type your question below.");
+      return;
+    }
+    var mic = document.getElementById("ai-mic-btn");
+    if (aiListening && aiRecognition) {
+      try { aiRecognition.stop(); } catch (err) {}
+      aiListening = false;
+      if (mic) mic.classList.remove("recording");
+      return;
+    }
+    try {
+      aiRecognition = new SpeechRecognition();
+      aiRecognition.lang = LANG_MAP[language] || "hi-IN";
+      aiRecognition.continuous = false;
+      aiRecognition.interimResults = false;
+      aiRecognition.onresult = function (ev) {
+        var spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+        if (spoken.trim()) sendAssistantMessage(spoken.trim());
+      };
+      aiRecognition.onend = function () {
+        aiListening = false;
+        if (mic) mic.classList.remove("recording");
+      };
+      aiRecognition.onerror = function () {
+        aiListening = false;
+        if (mic) mic.classList.remove("recording");
+      };
+      aiListening = true;
+      if (mic) mic.classList.add("recording");
+      aiRecognition.start();
+    } catch (err) {
+      aiListening = false;
+      if (mic) mic.classList.remove("recording");
+    }
+  }
 
   /* ── Test scenarios ────────────────────────────────────────── */
 
@@ -910,6 +1202,8 @@
     setText("manual-heading", t.manualTitle);
     setText("open-summary-label", t.summaryTitle);
     setText("open-manual-label", t.manualTitle);
+    var aiLabel = language === "hinglish" ? "Asha Sakhi AI Assistant" : (language === "tenglish" ? "Asha Sakhi AI Sahayam" : "Asha Sakhi AI Assistant");
+    setText("open-ai-label", aiLabel);
     setText("m-name-label", fl.name);
     setText("m-ward-label", fl.ward);
     setText("m-gest-label", fl.gestation);
@@ -948,6 +1242,7 @@
     loadVisits();
     loadDrafts();
     loadCurrentDraft();
+    loadPhcPhone();
     initWaveformBars();
     renderVisits();
     updateOnlineBadge();
@@ -1005,7 +1300,9 @@
 
     /* Review sheet */
     document.getElementById("btn-confirm").onclick = confirmReview;
-    document.getElementById("btn-reject").onclick = function() { /* keep open for voice edit */ };
+    document.getElementById("btn-reject").onclick = function() {
+      if (activeReviewFields) openManualEntry(activeReviewFields, { mode: "review" });
+    };
     document.getElementById("review-overlay").onclick = closeReview;
     document.getElementById("btn-review-sms").onclick = function() { if (activeReviewFields) openSmS(activeReviewFields); };
 
@@ -1034,12 +1331,61 @@
     document.getElementById("sms-close").onclick = closeSmS;
     document.getElementById("sms-modal-bg").onclick = closeSmS;
     document.getElementById("btn-sms-open").onclick = smsOpen;
+    var smsShareBtn = document.getElementById("btn-sms-share");
+    if (smsShareBtn) smsShareBtn.onclick = smsShare;
     document.getElementById("btn-sms-copy").onclick = smsCopy;
+
+    /* Saved Visit Detail modal */
+    var vdClose = document.getElementById("visit-detail-close");
+    if (vdClose) vdClose.onclick = closeVisitDetail;
+    var vdBg = document.getElementById("visit-detail-modal-bg");
+    if (vdBg) vdBg.onclick = closeVisitDetail;
+    var vdSms = document.getElementById("btn-detail-sms");
+    if (vdSms) vdSms.onclick = function() {
+      var v = visits.find(function(x){ return x.id === activeDetailVisitId; });
+      if (v) { closeVisitDetail(); openSmS(v); }
+    };
+    var vdEdit = document.getElementById("btn-detail-edit");
+    if (vdEdit) vdEdit.onclick = function() {
+      var v = visits.find(function(x){ return x.id === activeDetailVisitId; });
+      if (v) { closeVisitDetail(); openManualEntry(v, { mode: "visit", visitId: v.id }); }
+    };
+    var vdCopy = document.getElementById("btn-detail-copy");
+    if (vdCopy) vdCopy.onclick = function() {
+      if (activeDetailVisitId) copyVisit(activeDetailVisitId);
+    };
+
+    /* Personal AI Assistant */
+    var aiOpenBtn = document.getElementById("btn-open-ai");
+    if (aiOpenBtn) aiOpenBtn.onclick = function() { openAssistant(); };
+    var homeAiBtn = document.getElementById("home-ai-btn");
+    if (homeAiBtn) homeAiBtn.onclick = function() { openAssistant(); };
+    var aiClose = document.getElementById("ai-close");
+    if (aiClose) aiClose.onclick = closeAssistant;
+    var aiBg = document.getElementById("ai-modal-bg");
+    if (aiBg) aiBg.onclick = closeAssistant;
+    var aiSend = document.getElementById("ai-send");
+    if (aiSend) aiSend.onclick = function() { sendAssistantMessage(); };
+    var aiInput = document.getElementById("ai-input");
+    if (aiInput && aiInput.addEventListener) {
+      aiInput.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") sendAssistantMessage();
+      });
+    }
+    var aiMic = document.getElementById("ai-mic-btn");
+    if (aiMic) aiMic.onclick = startAssistantVoice;
+    document.querySelectorAll(".ai-chip").forEach(function(chip) {
+      chip.onclick = function() { sendAssistantMessage(chip.dataset.query); };
+    });
 
     /* Settings */
     document.getElementById("btn-settings").onclick = openSettings;
     document.getElementById("settings-close").onclick = closeSettings;
     document.getElementById("settings-modal-bg").onclick = closeSettings;
+    var phcInput = document.getElementById("phc-phone");
+    if (phcInput) {
+      phcInput.onchange = function() { savePhcPhone(this.value); };
+    }
     document.getElementById("sim-offline").onchange = function() {
       simulateOffline = this.checked;
       updateOnlineBadge();

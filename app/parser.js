@@ -9,7 +9,9 @@
 const DICT = {
   bp_aliases: [
     "bee-pee","bee pee","b p","bp","blood pressure","pressure",
-    "raktachap","rakta chap","bipi","raktadaab","raktada oottam"
+    "raktachap","rakta chap","bipi","raktadaab","raktada oottam",
+    "बी.पी.","बी पी","बीपी","ब्लड प्रेशर","रक्तचाप","प्रेशर",
+    "బీ.పీ.","బీ పీ","బీపీ","బ్లడ్ ప్రెషర్","రక్తపోటు","ప్రెషర్"
   ],
   symptoms: {
     swelling: [
@@ -17,69 +19,101 @@ const DICT = {
       "swollen feet","swollen ankles","ankle swelling","foot swelling","pedal edema",
       "puffy feet","swelling","edema","sujan","sujan hai","pair mein sujan",
       "paer mein sujan","pairon ki sujan","paer sujan","paav sujan","soojan",
-      "soojh","sooj","vaapu","kaallu vaapu"
+      "soojh","sooj","vaapu","kaallu vaapu",
+      "पैर में सूजन","पैरों में सूजन","पांव में सूजन","चेहरे पर सूजन","हाथ पैर में सूजन","सूजन है","सूजन",
+      "కాళ్ళు వాపు","కాళ్ళ వాపు","పాదాల వాపు","ముఖం వాపు","వాపు ఉంది","వాపు"
     ],
     bleeding: [
       "vaginal bleeding","heavy bleeding","bleeding","spotting","blood",
-      "khoon","khoon aa raha","raktasrav","rakta strav","raktam","raktasravam"
+      "khoon","khoon aa raha","raktasrav","rakta strav","raktam","raktasravam",
+      "खून आ रहा","खून बहना","रक्तस्राव","ब्लीडिंग","खून",
+      "రక్తస్రావం","రక్తం వస్తుంది","బ్లీడింగ్","రక్తం"
     ],
     fits: [
       "fits","fit","seizure","seizures","convulsion","convulsions",
-      "mirgi","jhatkay","jhatka","dauraa","fitsu"
+      "mirgi","jhatkay","jhatka","dauraa","fitsu",
+      "मिर्गी","झटके","झटका","दौरा","फि‍ट्स","फिट्स",
+      "ఫిట్స్","మూర్ఛ"
     ],
     blurred_vision: [
       "blurred vision","blurry vision","blurring of vision","vision blurred","dim vision",
       "dhundhla","dhundhla dikhai","aankhon mein dhundh","nazar kamzor","nazar dhundla",
-      "chuppu teliyadam ledu","kanapaddam"
+      "chuppu teliyadam ledu","kanapaddam",
+      "धुंधला दिखना","धुंधला दिखाई","आंखों में धुंधलापन","धुंधला",
+      "చూపు మసక","కళ్ళు మసక","మసకగా","సరిగ్గా కనిపించడం లేదు"
     ],
     headache: [
       "severe headache","headache","head pain","sar dard","sir dard","sir mein dard",
-      "talanopu"
+      "talanopu",
+      "तेज सिर दर्द","सिर में दर्द","सिर दर्द","सर दर्द",
+      "తీవ్రమైన తలనొప్పి","తలనొప్పి"
     ],
     fever: [
-      "high fever","fever","temperature","bukhar","bukhaar","jvaram","tapam"
+      "high fever","fever","temperature","bukhar","bukhaar","jvaram","tapam",
+      "तेज बुखार","बुखार","ज्वर",
+      "జ్వరం","తాపం"
     ],
     weakness: [
-      "weakness","fatigue","tiredness","kamzori","balam ledu","balaheenam"
+      "weakness","fatigue","tiredness","kamzori","balam ledu","balaheenam",
+      "कमजोरी","थकान",
+      "బలహీనత","నీరసం","బలం లేదు"
     ],
     nausea: [
-      "nausea","vomiting","throwing up","morning sickness","ulti","matli","vanti"
+      "nausea","vomiting","throwing up","morning sickness","ulti","matli","vanti",
+      "उल्टी","मतली","जी मिचलाना",
+      "వాంతులు","వాంతి","వికారం"
     ],
     pain: [
-      "abdominal pain","stomach pain","back pain","pain","dard","takleef","noppi"
+      "abdominal pain","stomach pain","back pain","pain","dard","takleef","noppi",
+      "पेट दर्द","कमर दर्द","दर्द","तकलीफ",
+      "కడుపు నొప్పి","నడుము నొప్పి","నొప్పి"
     ],
     dizziness: [
       "dizziness","dizzy","giddiness","lightheaded","chakkar","chakkar aa raha",
-      "sir ghoomna","tala tirugudu"
+      "sir ghoomna","tala tirugudu",
+      "चक्कर आ रहा","सिर घूमना","चक्कर",
+      "తల తిరుగుడు","కళ్ళు తిరగడం"
     ],
     breathing_difficulty: [
       "breathing difficulty","difficulty breathing","shortness of breath","breathlessness",
-      "saans phoolna","saans ki taklif","saans","dam ghutna","upiribaddakam"
+      "saans phoolna","saans ki taklif","saans","dam ghutna","upiribaddakam",
+      "सांस फूलना","सांस की तकलीफ","दम घुटता",
+      "ఊపిరి ఆడకపోవడం","ఆయాసం"
     ]
   },
   medicines: {
     "iron tablets": [
       "iron tablets","iron tablet","iron tab","iron pills","iron supplement",
-      "iron ki goli","iron goli","laal goli","ferrous","iron ichanu"
+      "iron ki goli","iron goli","laal goli","ferrous","iron ichanu",
+      "आयरन की गोली","आयरन गोली","आयरन टैबलेट","लाल गोली","आयरन",
+      "ఐరన్ మాత్రలు","ఐరన్ గోలీ","ఐరన్ టాబ్లెట్","ఐరన్"
     ],
     "calcium tablets": [
       "calcium tablets","calcium tablet","calcium tab","calcium",
-      "calcium ki goli","calcium goli","safed goli","calcium ichanu"
+      "calcium ki goli","calcium goli","safed goli","calcium ichanu",
+      "कैल्शियम की गोली","कैल्शियम गोली","सफेद गोली","कैल्शियम",
+      "కాల్షియం మాత్రలు","క్యాల్షియం మాత్రలు","కాల్షియం","క్యాల్షియం"
     ],
     "folic acid": [
-      "folic acid tablets","folic acid tablet","folic acid","folic ki goli","folic"
+      "folic acid tablets","folic acid tablet","folic acid","folic ki goli","folic",
+      "फोलिक एसिड","फोलिक गोली",
+      "ఫోలిక్ యాసిడ్","ఫోలిక్ మాత్రలు"
     ],
     "IFA tablets": [
-      "ifa tablets","ifa tablet","ifa tab","ifa goli","ifa ki goli","ifa"
+      "ifa tablets","ifa tablet","ifa tab","ifa goli","ifa ki goli","ifa",
+      "आईएफए","आई एफ ए","ఐఎఫ్ఏ"
     ],
     "deworming": [
-      "deworming","albendazole","pait ke keede","pet ki goli","krimi nashak","purugu mandu"
+      "deworming","albendazole","pait ke keede","pet ki goli","krimi nashak","purugu mandu",
+      "पेट के कीड़े","एल्बेंडाजोल","పురుగు మందు","నులిపురుగుల మందు"
     ],
     "TT injection": [
-      "tt injection","tt shot","tetanus toxoid","tetanus","tt ka teeka","tt sui"
+      "tt injection","tt shot","tetanus toxoid","tetanus","tt ka teeka","tt sui",
+      "टीटी का टीका","टीटी","टिटनेस","టీటీ ఇంజక్షన్","టీటీ","టీకా"
     ],
     "ORS": [
-      "ors packet","oral rehydration","ors","nimbu paani","jeevan amrit"
+      "ors packet","oral rehydration","ors","nimbu paani","jeevan amrit",
+      "ओआरएस","ओ आर एस","ఓఆర్ఎస్"
     ]
   },
   spoken_numbers: {
@@ -93,7 +127,16 @@ const DICT = {
       "ek sau chalis":140,"ek sau pachaas":150,"ek sau saath":160,
       "ek sau sattar":170,"ek sau assi":180,"ek sau nabbe":190,"do sau":200,
       "pehla":1,"doosra":2,"teesra":3,"chautha":4,"paanchwa":5,
-      "chhathwa":6,"saatwan":7,"aathwan":8,"nauwan":9
+      "chhathwa":6,"saatwan":7,"aathwan":8,"nauwan":9,
+      "paanchvi":5,"chhatha":6,"saatwa":7,"aathwa":8,"nauwa":9,
+      "एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"छः":6,"सात":7,
+      "आठ":8,"नौ":9,"दस":10,"ग्यारह":11,"बारह":12,"बीस":20,"तीस":30,
+      "चालीस":40,"पचास":50,"साठ":60,"सत्तर":70,"अस्सी":80,"नब्बे":90,"सौ":100,
+      "एक सौ":100,"एक सौ दस":110,"एक सौ बीस":120,"एक सौ तीस":130,
+      "एक सौ चालीस":140,"एक सौ पचास":150,"एक सौ साठ":160,"एक सौ सत्तर":170,
+      "एक सौ अस्सी":180,"एक सौ नब्बे":190,"दो सौ":200,
+      "पहला":1,"दूसरा":2,"तीसरा":3,"चौथा":4,"पांचवा":5,"पाँचवाँ":5,"छठा":6,"छठवां":6,
+      "सातवा":7,"सातवां":7,"सातवाँ":7,"आठवा":8,"आठवां":8,"आठवाँ":8,"नौवा":9,"नौवां":9,"नौवाँ":9
     },
     telugu: {
       "okati":1,"rendu":2,"moodu":3,"naalugu":4,"aidu":5,"aaru":6,
@@ -102,7 +145,14 @@ const DICT = {
       "aravai":60,"debbhai":70,"enabhai":80,"tombhai":90,"nuta":100,
       "nuta padi":110,"nuta iruvai":120,"nuta mupphai":130,
       "nuta nalabhai":140,"nuta yabhai":150,"nuta aravai":160,
-      "nuta debbhai":170,"nuta enabhai":180,"nuta tombhai":190
+      "nuta debbhai":170,"nuta enabhai":180,"nuta tombhai":190,
+      "ఒకటి":1,"ఒకటో":1,"రెండు":2,"రెండో":2,"మూడు":3,"మూడో":3,"నాలుగు":4,"నాలుగో":4,
+      "ఐదు":5,"ఐదో":5,"ఆరు":6,"ఆరో":6,"ఏడు":7,"ఏడో":7,"ఎనిమిది":8,"ఎనిమిదో":8,
+      "తొమ్మిది":9,"తొమ్మిదో":9,"పది":10,"పదకొండు":11,"పన్నెండు":12,
+      "ఇరవై":20,"ముప్పై":30,"నలభై":40,"యాభై":50,"అరవై":60,"డెబ్బై":70,"ఎనభై":80,"తొంభై":90,
+      "నూట":100,"వంద":100,"నూట పది":110,"నూట ఇరవై":120,"నూట ముప్పై":130,
+      "నూట నలభై":140,"నూట యాభై":150,"నూట అరవై":160,"నూట డెబ్బై":170,
+      "నూట ఎనభై":180,"నూట తొంభై":190,"రెండు వందలు":200
     },
     english: {
       "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,
@@ -122,16 +172,25 @@ const DICT = {
     }
   },
   weekdays: {
-    hindi:   { somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday" },
-    telugu:  { somavaram:"Monday",mangalavaram:"Tuesday",budhavaram:"Wednesday",guruvaram:"Thursday",sukravaram:"Friday",sanivaram:"Saturday",adivaram:"Sunday" },
+    hindi: {
+      somvaar:"Monday",mangalvaar:"Tuesday",budhvaar:"Wednesday",guruvaar:"Thursday",shukravaar:"Friday",shanivaar:"Saturday",ravivaar:"Sunday",
+      "सोमवार":"Monday","मंगलवार":"Tuesday","बुधवार":"Wednesday","गुरुवार":"Thursday","बृहस्पतिवार":"Thursday","शुक्रवार":"Friday","शनिवार":"Saturday","रविवार":"Sunday","इतवार":"Sunday"
+    },
+    telugu: {
+      somavaram:"Monday",mangalavaram:"Tuesday",budhavaram:"Wednesday",guruvaram:"Thursday",sukravaram:"Friday",sanivaram:"Saturday",adivaram:"Sunday",
+      "సోమవారం":"Monday","మంగళవారం":"Tuesday","బుధవారం":"Wednesday","గురువారం":"Thursday","శుక్రవారం":"Friday","శనివారం":"Saturday","ఆదివారం":"Sunday"
+    },
     english: { monday:"Monday",tuesday:"Tuesday",wednesday:"Wednesday",thursday:"Thursday",friday:"Friday",saturday:"Saturday",sunday:"Sunday" }
   },
   gestation_aliases: [
-    "months","month","mahina","mahine","maah","nelalu","weeks","week","hafta","hafte","vaaraalu"
+    "months","month","mahina","mahine","maah","nelalu","weeks","week","hafta","hafte","vaaraalu",
+    "महीना","महीने","माह","सप्ताह","हफ्ते","हफ्ता",
+    "నెలలు","నెలల","నెల","వారాలు","వారం"
   ],
   filler_words: [
     "uh","um","matlab","toh","na","like","actually","basically",
-    "arey","dekho","suno","haan","hmm","ok","okay","so","well"
+    "arey","dekho","suno","haan","hmm","ok","okay","so","well",
+    "मतलब","तो","अरे","देखो","सुनो","అంటే","అది","చూడు"
   ]
 };
 
@@ -337,11 +396,24 @@ const SEED_PATIENTS = [
   { name:"Radha Devi",   ward:4, gestation_months:9 }
 ];
 
+/* ── Indic digit & punctuation normalization ────────────────── */
+
+function normalizeIndicText(text) {
+  if (!text) return "";
+  var out = String(text).replace(/।/g, ".");
+  var dev = "०१२३४५६७८९";
+  var tel = "౦౧౨౩౪౫౬౭౮౯";
+  for (var i = 0; i < 10; i++) {
+    out = out.split(dev[i]).join(String(i)).split(tel[i]).join(String(i));
+  }
+  return out;
+}
+
 /* ── Number parsing ─────────────────────────────────────────── */
 
 function parseSpokenNumber(text, language) {
   if (!text) return null;
-  var lower = text.toLowerCase().trim()
+  var lower = normalizeIndicText(text).toLowerCase().trim()
     .replace(/\bhundred\s+and\b/g, "hundred")
     .replace(/-/g, " ")
     .replace(/\s{2,}/g, " ");
@@ -381,10 +453,13 @@ var NAME_STOP_WORDS = [
   "seven","eight","nine","ten","six","five","four","three","two","one","over",
   "saat","aath","nau","das","teen","char","paanch","given","advised",
   "saatwan","aathwan","nauwan","pehla","doosra","monday","tuesday","wednesday",
-  "thursday","friday","saturday","sunday"
+  "thursday","friday","saturday","sunday",
+  "वार्ड","महीना","महीने","माह","बीपी","ब्लड","रक्तचाप","सूजन","खून","बुखार","दर्द","आयरन","गोली","अगला","विजिट","गर्भवती",
+  "వార్డ్","వార్డు","నెల","నెలలు","నెలల","బీపీ","బ్లడ్","వాపు","రక్తం","జ్వరం","నొప్పి","ఐరన్","తర్వాత","విజిట్","గర్భిణి"
 ];
 
 function extractName(text) {
+  text = normalizeIndicText(text);
   /* try known seed names first */
   var lower = text.toLowerCase();
   for (var i = 0; i < SEED_PATIENTS.length; i++) {
@@ -393,21 +468,48 @@ function extractName(text) {
     }
   }
 
-  /* well-known Indian female names */
-  var knownFirst = "Sunita|Kavita|Lakshmi|Radha|Sita|Geeta|Savitri|Parvati|Meena|Rani|Kamla|Pushpa|Anita|Rekha|Shanti|Mala|Nirmala|Saroj|Usha|Sudha|Padma|Vimala|Sarita|Rita|Neelam|Kusum|Kiran|Bimla|Asha|Durga|Renu|Priya|Deepa|Suman";
-  var surnames = "Devi|Bai|Yadav|Kumari|Singh|Sharma|Gupta|Verma|Patel|Reddy|Rao|Naidu|Begum|Khatun|Bibi";
-  var re = new RegExp("(?:^|\\s)((?:" + knownFirst + ")\\s*(?:" + surnames + ")?)", "i");
+  /* well-known Indian female names (Latin + Devanagari + Telugu) */
+  var knownFirst = "Sunita|Kavita|Lakshmi|Laxmi|Radha|Sita|Geeta|Geetha|Savitri|Parvati|Meena|Rani|Kamla|Pushpa|Anita|Rekha|Shanti|Mala|Nirmala|Saroj|Usha|Sudha|Padma|Padmavathi|Vimala|Sarita|Rita|Neelam|Kusum|Kiran|Bimla|Asha|Durga|Renu|Priya|Deepa|Suman|Anjali|Pooja|Mamta|Divya|Sneha|Bhavani|Swathi|Sridevi|Nagalakshmi|Latha|Seema|Kalyani|Archana|Jyoti|Manju|Vandana|Neha|Shobha|Chitra|Hema|Uma|Sushma|Kaveri|Roshni|Ananya|Nandini|Aarti|Bharti|Komal|Preeti|Sangeeta|Lalita|Sumitra|Gayatri|" +
+    "सुनीता|कविता|लक्ष्मी|राधा|सीता|गीता|सावित्री|पार्वती|मीना|रानी|कमला|पुष्पा|अनीता|रेखा|शांति|माला|निर्मला|सरोज|उषा|सुधा|पद्मा|विमला|सरिता|रीता|नीलम|कुसुम|किरण|आशा|दुर्गा|रेणु|प्रिया|दीपा|सुमन|अंजलि|पूजा|ममता|दिव्या|स्नेहा|लता|सीमा|ज्योति|मंजू|नेहा|उमा|गायत्री|" +
+    "సునీత|కవిత|లక్ష్మీ|రాధ|సీత|గీత|సావిత్రి|పార్వతి|మీనా|రాణి|కమల|పుష్ప|అనిత|రేఖ|శాంతి|మాల|నిర్మల|సరోజ|ఉష|సుధ|పద్మ|పద్మావతి|విమల|సరిత|రీటా|నీలం|కుసుమ|కిరణ్|ఆశ|దుర్గ|రేణు|ప్రియ|దీప|సుమన్|అంజలి|పూజ|మమత|దివ్య|స్నేహ|భవాని|స్వాతి|శ్రీదేవి|నాగలక్ష్మి|లత|సీమ|కళ్యాణి|అర్చన|జ్యోతి|మంజు|నేహ|శోభ|చిత్ర|హేమ|ఉమ|గాయత్రి";
+  var surnames = "Devi|Bai|Yadav|Kumari|Singh|Sharma|Gupta|Verma|Patel|Reddy|Rao|Naidu|Begum|Khatun|Bibi|Kaur|Joshi|Mishra|Patil|Das|Nair|" +
+    "देवी|बाई|यादव|कुमारी|सिंह|शर्मा|गुप्ता|वर्मा|पटेल|बेगम|खातून|" +
+    "దేవి|బాయి|యాదవ్|కుమారి|సింగ్|శర్మ|గుప్త|వర్మ|పటేల్|రెడ్డి|రావు|నాయుడు|బేగం";
+  var re = new RegExp("(?:^|\\s|,)((?:" + knownFirst + ")(?:\\s+(?:" + surnames + "))?)(?=\\s|,|\\.|$)", "i");
   var m = text.match(re);
   if (m) {
     var raw = (m[1] || m[0]).trim();
     return titleCase(raw);
   }
 
-  /* Fallback: first two Title-Case words that aren't stop-words */
+  /* Explicit name cue: "patient name ...", "naam ...", "పేరు ..." */
+  var wordPat = "[a-z\\u0900-\\u097F\\u0C00-\\u0C7F]+";
+  var cueMatch = text.match(new RegExp("(?:patient\\s*name|mother\\s*name|patient|mother|naam|peru|name|नाम|పేరు)\\s*(?:is|hai|:)?\\s+(" + wordPat + "(?:\\s+" + wordPat + ")?)", "i"));
+  if (cueMatch) {
+    var candidateWords = cueMatch[1].trim().split(/\s+/).filter(function(w) {
+      return !NAME_STOP_WORDS.includes(w.toLowerCase());
+    });
+    if (candidateWords.length > 0) {
+      return titleCase(candidateWords.slice(0, 2).join(" "));
+    }
+  }
+
+  /* Fallback: first two Title-Case Latin words that aren't stop-words */
   var words = text.split(/[,.\s]+/).filter(Boolean);
   if (words.length >= 2 && /^[A-Z]/.test(words[0]) && /^[A-Z]/.test(words[1])) {
     if (!NAME_STOP_WORDS.includes(words[1].toLowerCase())) {
       return words[0] + " " + words[1];
+    }
+  }
+
+  /* Spoken Unicode / lowercase fallback: 1-2 words right before comma, ward, BP, or digit */
+  var beforeCue = text.match(new RegExp("^\\s*(" + wordPat + "(?:\\s+" + wordPat + ")?)\\s*(?:,|\\b(?:ward|varad|vard|bp)\\b|(?:वार्ड|వార్డ్|వార్డు|बीपी|బీపీ|\\d))", "i"));
+  if (beforeCue) {
+    var bw = beforeCue[1].trim().split(/\s+/).filter(function(w) {
+      return w.length >= 2 && !NAME_STOP_WORDS.includes(w.toLowerCase()) && !parseSpokenNumber(w);
+    });
+    if (bw.length >= 1 && bw.length <= 2) {
+      return titleCase(bw.join(" "));
     }
   }
   return null;
@@ -420,9 +522,11 @@ function titleCase(s) {
 /* ── Ward extraction ────────────────────────────────────────── */
 
 function extractWard(text, language) {
-  var m = text.match(/(?:ward|varad|vard)\s*(?:number|no\.?)?\s*(\d+)/i);
+  text = normalizeIndicText(text);
+  var wardWord = "(?:ward|varad|vard|वार्ड|वार्ड\\s*नंबर|వార్డ్|వార్డు|వార్డ్\\s*నంబర్)";
+  var m = text.match(new RegExp(wardWord + "\\s*(?:number|no\\.?|నంబర్|नंबर)?\\s*(\\d+)", "i"));
   if (m) return parseInt(m[1],10);
-  var m2 = text.match(/(?:ward|varad|vard)\s*(?:number|no\.?)?\s*([a-z]+)/i);
+  var m2 = text.match(new RegExp(wardWord + "\\s*(?:number|no\\.?|నంబర్|नंबर)?\\s*([a-z\\u0900-\\u097F\\u0C00-\\u0C7F]+)", "i"));
   if (m2) {
     var n = parseSpokenNumber(m2[1], language);
     if (n && n >= 1 && n <= 50) return n;
@@ -433,19 +537,20 @@ function extractWard(text, language) {
 /* ── Gestation extraction ───────────────────────────────────── */
 
 function extractGestation(text, language) {
+  text = normalizeIndicText(text);
   var ga = DICT.gestation_aliases.join("|");
-  var r1 = new RegExp("(\\d+)(?:st|nd|rd|th)?\\s*(?:"+ga+")", "i");
+  var r1 = new RegExp("(\\d+)(?:st|nd|rd|th|వ|वां|वाँ|वा)?\\s*(?:"+ga+")", "i");
   var r2 = new RegExp("(?:"+ga+")\\s*(\\d+)", "i");
   var m;
   if ((m = text.match(r1))) return parseInt(m[1],10);
   if ((m = text.match(r2))) return parseInt(m[1],10);
 
-  /* spoken number before gestation word — try two-word then one-word,
-     skipping bare digits (those are caught by r1 above) */
-  var r3a = new RegExp("([a-z]+\\s+[a-z]+)\\s+(?:"+ga+")", "i");
-  var r3b = new RegExp("([a-z]+)\\s+(?:"+ga+")", "i");
+  /* spoken number immediately before gestation word (1 word first, then 2 words) */
+  var w = "[a-z\\u0900-\\u097F\\u0C00-\\u0C7F]+";
+  var r3a = new RegExp("(" + w + "\\s+" + w + ")\\s+(?:"+ga+")", "i");
+  var r3b = new RegExp("(" + w + ")\\s+(?:"+ga+")", "i");
   for (var ri = 0; ri < 2; ri++) {
-    m = text.match(ri === 0 ? r3a : r3b);
+    m = text.match(ri === 0 ? r3b : r3a);
     if (m) {
       var n = parseSpokenNumber(m[1], language);
       if (n && n >= 1 && n <= 10) return n;
@@ -464,16 +569,17 @@ function extractGestation(text, language) {
 /* ── BP extraction ──────────────────────────────────────────── */
 
 function extractBP(text, language) {
-  var normalized = text.toLowerCase();
+  var normalized = normalizeIndicText(text).toLowerCase();
   DICT.bp_aliases.forEach(function(a){
     normalized = normalized.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"), "bp");
   });
 
+  var sep = "(?:by|\\/|over|upon|per|on|to|and|aur|mariyu|बटा|बाई|बाइ|भागे|ओवर|बाय|और|బై|ఓవర్|మరియు|పై|-)";
   var pats = [
-    /bp\s*(?:hai|is|reading|of|undi)?\s*(\d{2,3})\s*(?:by|\/|over|upon|aur|mariyu)\s*(\d{2,3})/i,
-    /(\d{2,3})\s*(?:by|\/|over|upon)\s*(\d{2,3})\s*(?:bp|pressure)?/i,
-    /blood\s*pressure\s*(?:is|of)?\s*(\d{2,3})\s*(?:by|\/|over|upon|aur)\s*(\d{2,3})/i,
-    /bp\s*(\d{2,3})\s+(\d{2,3})/i
+    new RegExp("bp\\s*(?:hai|is|reading|of|undi|है|ఉంది|:|=)?\\s*(\\d{2,3})\\s*" + sep + "\\s*(\\d{2,3})", "i"),
+    new RegExp("(\\d{2,3})\\s*" + sep + "\\s*(\\d{2,3})\\s*(?:bp|pressure|mmhg)?", "i"),
+    new RegExp("blood\\s*pressure\\s*(?:is|of|:|=)?\\s*(\\d{2,3})\\s*" + sep + "\\s*(\\d{2,3})", "i"),
+    /bp\s*(?:is|hai|है|ఉంది|:|=)?\s*(\d{2,3})\s+(\d{2,3})/i
   ];
   for (var i = 0; i < pats.length; i++) {
     var m = normalized.match(pats[i]);
@@ -483,8 +589,11 @@ function extractBP(text, language) {
     }
   }
 
-  /* spoken numbers for BP */
-  var spk = /bp\s*(?:hai|is|reading|of|undi)?\s*([\w\s-]+?)(?:\s*\/\s*|\s+(?:by|over|upon|aur|mariyu)\s+)([\w\s-]+?)(?:\s*[,.]|\s+(?:aur|and|or|with|symptoms|pair|paer|sujan|swelling|vaapu|iron|calcium|folic|given|advised|next|bleeding|headache|fever|pain|dizziness|nausea|weakness|vomiting|blurred)|$)/i;
+  /* spoken numbers for BP (supports Latin + Devanagari + Telugu words) */
+  var tok = "[a-z0-9\\u0900-\\u097F\\u0C00-\\u0C7F\\s-]+?";
+  var spkSep = "(?:\\s*\\/\\s*|\\s+(?:by|over|upon|aur|mariyu|बटा|बाई|बाइ|भागे|ओवर|और|బై|ఓవర్|మరియు|పై)\\s+)";
+  var spkEnd = "(?:\\s*[,.]|\\s+(?:aur|and|or|with|symptoms|pair|paer|sujan|swelling|vaapu|iron|calcium|folic|given|advised|next|bleeding|headache|fever|pain|dizziness|nausea|weakness|vomiting|blurred|पैर|सूजन|खून|बुखार|आयरन|अगला|కాళ్ళు|వాపు|రక్తం|జ్వరం|ఐరన్|తర్వాత)|$)";
+  var spk = new RegExp("bp\\s*(?:hai|is|reading|of|undi|है|ఉంది)?\\s*(" + tok + ")" + spkSep + "(" + tok + ")" + spkEnd, "i");
   var m2 = normalized.match(spk);
   if (m2) {
     var sv = parseSpokenNumber(m2[1].trim(), language);
@@ -497,7 +606,7 @@ function extractBP(text, language) {
 /* ── Symptoms extraction ────────────────────────────────────── */
 
 function extractSymptoms(text) {
-  var found = [], lower = text.toLowerCase();
+  var found = [], lower = normalizeIndicText(text).toLowerCase();
   for (var key in DICT.symptoms) {
     var aliases = DICT.symptoms[key];
     for (var i = 0; i < aliases.length; i++) {
@@ -514,11 +623,13 @@ function extractSymptoms(text) {
 /* ── Actions / medicines extraction ─────────────────────────── */
 
 function extractActions(text) {
-  var found = [], lower = text.toLowerCase();
+  var found = [], lower = normalizeIndicText(text).toLowerCase();
   var gaveWords = [
     "de di","di di","diya","diye","de diya",
     "given","gave","administered","provided","handed",
-    "ichanu","ichindi","icharu"
+    "ichanu","ichindi","icharu",
+    "दे दी","दे दिया","दिया","दिए","दी","दिलाई",
+    "ఇచ్చాను","ఇచ్చింది","ఇచ్చారు","ఇచ్చాము","వేశాను"
   ];
   for (var med in DICT.medicines) {
     var aliases = DICT.medicines[med];
@@ -547,6 +658,7 @@ function getNextDateForWeekday(day) {
 }
 
 function extractNextVisit(text) {
+  text = normalizeIndicText(text);
   var lower = text.toLowerCase();
   /* all weekday dictionaries */
   for (var lang in DICT.weekdays) {
@@ -554,14 +666,18 @@ function extractNextVisit(text) {
       if (lower.includes(spoken.toLowerCase())) return getNextDateForWeekday(DICT.weekdays[lang][spoken]);
     }
   }
-  /* "X din baad" / "in X days" */
-  var dm = lower.match(/(\d+)\s*(?:din|days?)\s*(?:baad|later|mein|after)/i) ||
-           lower.match(/(?:next|agla|agle|tarvata|in|after)\s*(\d+)\s*(?:din|days?)/i);
+  /* "X din baad" / "in X days" / Hindi & Telugu */
+  var dm = lower.match(/(\d+)\s*(?:din|days?|दिन|రోజులు|రోజుల)\s*(?:baad|later|mein|after|बाद|में|తర్వాత)/i) ||
+           lower.match(/(?:next|agla|agle|tarvata|in|after|अगले|अगला|తర్వాత)\s*(\d+)\s*(?:din|days?|दिन|రోజు|రోజుల్లో|రోజుల)/i);
   if (dm) {
     var days = parseInt(dm[1],10);
     if (days > 0 && days < 365) {
       var d2 = new Date(); d2.setDate(d2.getDate()+days); return d2.toISOString().slice(0,10);
     }
+  }
+  /* "kal" / "कल" / "రేపు" / "tomorrow" */
+  if (/(?:^|\s)(?:tomorrow|kal|कल|రేపు)(?=\s|[,.]|$)/i.test(lower)) {
+    var d3 = new Date(); d3.setDate(d3.getDate()+1); return d3.toISOString().slice(0,10);
   }
   /* ISO date */
   var iso = text.match(/(\d{4}-\d{2}-\d{2})/);
@@ -619,37 +735,37 @@ function evaluateRisk(visit) {
 
 function detectIntent(text) {
   if (!text) return null;
-  var lower = text.toLowerCase().trim();
+  var lower = normalizeIndicText(text).toLowerCase().trim();
 
   /* Confirm */
-  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|ji|achha)(\s|$|,|\.)/i.test(lower) ||
-      ["haan","yes","yes please","confirm","sahi hai","sarigga undi","sari","avunu","ji haan","ha ji"].indexOf(lower) >= 0) {
+  if (/^(haan|haa|ha|yes|theek|correct|sahi|confirm|save|sarigga|avunu|ok|ji|achha|हाँ|हां|जी हाँ|सही है|ठीक है|सेव|అవును|సరిగ్గా ఉంది|సరే)(\s|$|,|\.)/i.test(lower) ||
+      ["haan","yes","yes please","confirm","sahi hai","sarigga undi","sari","avunu","ji haan","ha ji","हाँ","हां","जी हाँ","सही है","అవును","సరిగ్గా ఉంది"].indexOf(lower) >= 0) {
     return { type:"CONFIRM" };
   }
 
   /* Reject / correction */
-  if (/^(nahi|nhi|no|galat|wrong|reject|kaadu|ledu)[\s,]/i.test(lower) ||
-      ["nahi","no","kaadu","ledu"].indexOf(lower) >= 0) {
+  if (/^(nahi|nhi|no|galat|wrong|reject|kaadu|ledu|नहीं|नही|गलत|కాదు|లేదు)([\s,]|$)/i.test(lower) ||
+      ["nahi","no","kaadu","ledu","नहीं","नही","కాదు","లేదు"].indexOf(lower) >= 0) {
     var bp = extractBP(text);
     if (bp) return { type:"EDIT_FIELD", field:"bp", value:bp };
     return { type:"REJECT" };
   }
 
   /* Edit field */
-  if (/(?:badlo|change|update|correct|edit|modify|maarpu|theek karo)/i.test(lower)) {
+  if (/(?:badlo|change|update|correct|edit|modify|maarpu|theek karo|बदलो|सुधारो|ठीक करो|మార్చు)/i.test(lower)) {
     var bp2 = extractBP(text);
     if (bp2) return { type:"EDIT_FIELD", field:"bp", value:bp2 };
     return { type:"EDIT_VOICE" };
   }
 
   /* PHC SMS */
-  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu)/i.test(lower)) {
-    if (/(?:haan|yes|bhejo|send|ok|pampu|avunu)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
+  if (/(?:sms|bhej|send|phc|doctor.*sms|message|pampu|एसएमएस|भेजो|मेसेज|పంపు|మెసేజ్)/i.test(lower)) {
+    if (/(?:haan|yes|bhejo|send|ok|pampu|avunu|हाँ|भेजो|అవును|పంపు)/i.test(lower)) return { type:"PHC_SMS_CONFIRM" };
     return { type:"PHC_SMS" };
   }
 
   /* Daily summary */
-  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|ee\s*roju)/i.test(lower)) {
+  if (/(?:summary|sammari|aaj\s*ka|today|kitne|count|batao|report|ee\s*roju|सारांश|समरी|आज का|ఈరోజు|సారాంశం)/i.test(lower)) {
     return { type:"DAILY_SUMMARY" };
   }
   return null;
@@ -664,12 +780,16 @@ function parseVisitTranscript(transcript, language) {
   }
 
   /* strip filler words for cleaner parsing */
-  var cleaned = transcript.trim();
+  var cleaned = normalizeIndicText(transcript).trim();
   DICT.filler_words.forEach(function(fw){
-    cleaned = cleaned.replace(new RegExp("\\b" + fw + "\\b","gi"), " ");
+    if (/^[a-z]+$/i.test(fw)) {
+      cleaned = cleaned.replace(new RegExp("\\b" + fw + "\\b","gi"), " ");
+    } else {
+      cleaned = cleaned.replace(new RegExp("(?:^|\\s)" + fw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "(?=\\s|[,.]|$)","gi"), " ");
+    }
   });
   cleaned = cleaned.replace(/\s{2,}/g, " ").trim();
-  var text = cleaned || transcript.trim();
+  var text = cleaned || normalizeIndicText(transcript).trim();
 
   var name = extractName(text);
   var ward = extractWard(text, language);
@@ -708,6 +828,33 @@ function parseVisitTranscript(transcript, language) {
   return { fields:fields, missing:missing, confidence: filled / 7 };
 }
 
+/* ── Partial correction helper when review is open ─────────── */
+
+function applyCorrectionTranscript(fields, text, language) {
+  if (!fields || !text) return [];
+  var updated = [];
+  var parsed = parseVisitTranscript(text, language);
+  var pf = parsed.fields || {};
+  if (pf.name) { fields.name = pf.name; updated.push("name"); }
+  if (pf.ward) { fields.ward = pf.ward; updated.push("ward"); }
+  if (pf.gestation_months) { fields.gestation_months = pf.gestation_months; updated.push("gestation"); }
+  if (pf.bp_systolic && pf.bp_diastolic) {
+    fields.bp_systolic = pf.bp_systolic;
+    fields.bp_diastolic = pf.bp_diastolic;
+    updated.push("bp");
+  }
+  if (pf.symptoms && pf.symptoms.length) { fields.symptoms = pf.symptoms; updated.push("symptoms"); }
+  if (pf.actions && pf.actions.length) { fields.actions = pf.actions; updated.push("actions"); }
+  if (pf.next_visit) { fields.next_visit = pf.next_visit; updated.push("next_visit"); }
+  if (updated.length > 0) {
+    fields.raw_transcript = (fields.raw_transcript ? fields.raw_transcript + " | Correction: " : "") + text;
+    var risk = evaluateRisk(fields);
+    fields.high_risk_flag = risk.high_risk_flag;
+    fields.alert_reason = risk.alert_reason;
+  }
+  return updated;
+}
+
 /* ── Readback / confirmation generators ─────────────────────── */
 
 function generateReadback(fields, language) {
@@ -728,17 +875,24 @@ function generateReadback(fields, language) {
 }
 
 function generatePHCSMS(fields) {
-  return "[AshaVani Alert] HIGH-RISK ANC Visit\n" +
-    "Name: " + (fields.name || "N/A") + "\n" +
-    "Ward: " + (fields.ward || "N/A") + "\n" +
-    "Gestation: " + (fields.gestation_months || "N/A") + " months\n" +
-    "BP: " + (fields.bp_systolic||"?") + "/" + (fields.bp_diastolic||"?") + " mmHg\n" +
-    "Symptoms: " + ((fields.symptoms||[]).join(", ") || "None") + "\n" +
-    "Alert: " + (fields.alert_reason || "N/A") + "\n" +
-    "Actions: " + ((fields.actions||[]).join(", ") || "None") + "\n" +
-    "Next Visit: " + (fields.next_visit || "TBD") + "\n" +
-    "Time: " + new Date().toLocaleString("en-IN") + "\n" +
-    "— Sent via AshaVani (PHC Review Only)";
+  var isHighRisk = !!(fields && fields.high_risk_flag);
+  var header = isHighRisk ? "[AshaVani Alert] HIGH-RISK ANC Visit" : "[AshaVani] ANC Visit Summary";
+  var lines = [
+    header,
+    "Name: " + (fields.name || "N/A"),
+    "Ward: " + (fields.ward || "N/A"),
+    "Gestation: " + (fields.gestation_months || "N/A") + " months",
+    "BP: " + (fields.bp_systolic || "?") + "/" + (fields.bp_diastolic || "?") + " mmHg",
+    "Symptoms: " + ((fields.symptoms || []).join(", ") || "None")
+  ];
+  if (isHighRisk || fields.alert_reason) {
+    lines.push("Alert: " + (fields.alert_reason || "N/A"));
+  }
+  lines.push("Actions: " + ((fields.actions || []).join(", ") || "None"));
+  lines.push("Next Visit: " + (fields.next_visit || "TBD"));
+  lines.push("Time: " + new Date().toLocaleString("en-IN"));
+  lines.push("— Sent via AshaVani (PHC Review Only)");
+  return lines.join("\n");
 }
 
 /* ── CSV exporter (Poshan Tracker format) ───────────────────── */
@@ -829,6 +983,7 @@ function download(content, filename, mime) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     parseVisitTranscript: parseVisitTranscript,
+    applyCorrectionTranscript: applyCorrectionTranscript,
     evaluateRisk: evaluateRisk,
     detectIntent: detectIntent,
     generateReadback: generateReadback,

@@ -6,6 +6,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const {
   parseVisitTranscript,
+  applyCorrectionTranscript,
   evaluateRisk,
   detectIntent,
   generateReadback,
@@ -510,5 +511,76 @@ describe("plain English end-to-end", function () {
     assert.equal(edit.value.systolic, 120);
     assert.equal(edit.value.diastolic, 80);
     assert.equal(detectIntent("today's summary").type, "DAILY_SUMMARY");
+  });
+
+  it("handles lowercase spoken names, hyphenated BP, and multi-field corrections", function () {
+    const f = parse("patient name anjali verma ward 5 saatwa mahina bp: 140-90 swelling");
+    assert.equal(f.name, "Anjali Verma");
+    assert.equal(f.ward, 5);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.equal(f.high_risk_flag, true);
+
+    const updated = applyCorrectionTranscript(f, "nahi ward 6, BP 118/78", "hinglish");
+    assert.ok(updated.includes("ward"));
+    assert.ok(updated.includes("bp"));
+    assert.equal(f.ward, 6);
+    assert.equal(f.bp_systolic, 118);
+    assert.equal(f.bp_diastolic, 78);
+    assert.equal(f.high_risk_flag, false);
+  });
+
+  it("parses native Hindi (Devanagari) SpeechRecognition output accurately", function () {
+    const f = parse(
+      "सुनीता देवी, वार्ड 4, सातवाँ महीना, बीपी 140 बटा 90, पैर में सूजन है, आयरन की गोली दे दी, अगला विजिट शुक्रवार।",
+      "hinglish"
+    );
+    assert.equal(f.name, "सुनीता देवी");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 140);
+    assert.equal(f.bp_diastolic, 90);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a === "Given iron tablets"));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, true);
+
+    const fSpoken = parse("अंजलि वर्मा वार्ड पांच सात महीने बीपी एक सौ चालीस बटा नब्बे बुखार है", "hinglish");
+    assert.equal(fSpoken.name, "अंजलि वर्मा");
+    assert.equal(fSpoken.ward, 5);
+    assert.equal(fSpoken.gestation_months, 7);
+    assert.equal(fSpoken.bp_systolic, 140);
+    assert.equal(fSpoken.bp_diastolic, 90);
+    assert.ok(fSpoken.symptoms.some(s => s.includes("fever")));
+    assert.equal(detectIntent("हाँ").type, "CONFIRM");
+    assert.equal(detectIntent("नहीं, बीपी 120 बटा 80").type, "EDIT_FIELD");
+  });
+
+  it("parses native Telugu (తెలుగు) SpeechRecognition output accurately", function () {
+    const f = parse(
+      "కవిత యాదవ్, వార్డ్ 4, ఏడో నెల, బీపీ 150 బై 95, కాళ్ళు వాపు ఉంది, ఐరన్ మాత్రలు ఇచ్చాను, తర్వాత విజిట్ శుక్రవారం.",
+      "tenglish"
+    );
+    assert.equal(f.name, "కవిత యాదవ్");
+    assert.equal(f.ward, 4);
+    assert.equal(f.gestation_months, 7);
+    assert.equal(f.bp_systolic, 150);
+    assert.equal(f.bp_diastolic, 95);
+    assert.ok(f.symptoms.some(s => s.includes("swelling")));
+    assert.ok(f.actions.some(a => a === "Given iron tablets"));
+    assert.ok(f.next_visit);
+    assert.equal(f.high_risk_flag, true);
+
+    const fSpoken = parse("పద్మ దేవి వార్డ్ నాలుగు ఎనిమిది నెలలు బీపీ నూట నలభై బై తొంభై రక్తం వస్తుంది", "tenglish");
+    assert.equal(fSpoken.name, "పద్మ దేవి");
+    assert.equal(fSpoken.ward, 4);
+    assert.equal(fSpoken.gestation_months, 8);
+    assert.equal(fSpoken.bp_systolic, 140);
+    assert.equal(fSpoken.bp_diastolic, 90);
+    assert.ok(fSpoken.symptoms.some(s => s.includes("bleeding")));
+    assert.equal(fSpoken.high_risk_flag, true);
+    assert.equal(detectIntent("అవును").type, "CONFIRM");
+    assert.equal(detectIntent("కాదు, బీపీ 120 బై 80").type, "EDIT_FIELD");
   });
 });

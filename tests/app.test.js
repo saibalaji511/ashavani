@@ -9,9 +9,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const PARSER_SRC  = fs.readFileSync(path.join(__dirname, "../app/parser.js"), "utf8");
-const STORAGE_SRC = fs.readFileSync(path.join(__dirname, "../app/storage.js"), "utf8");
-const APP_SRC     = fs.readFileSync(path.join(__dirname, "../app/app.js"), "utf8");
+const PARSER_SRC    = fs.readFileSync(path.join(__dirname, "../app/parser.js"), "utf8");
+const STORAGE_SRC   = fs.readFileSync(path.join(__dirname, "../app/storage.js"), "utf8");
+const ASSISTANT_SRC = fs.readFileSync(path.join(__dirname, "../app/assistant.js"), "utf8");
+const APP_SRC       = fs.readFileSync(path.join(__dirname, "../app/app.js"), "utf8");
 
 function makeClassList(initial) {
   const set = new Set(initial || []);
@@ -123,6 +124,7 @@ function bootApp(overrides = {}) {
   vm.createContext(sandbox);
   vm.runInContext(PARSER_SRC, sandbox);
   vm.runInContext(STORAGE_SRC, sandbox);
+  vm.runInContext(ASSISTANT_SRC, sandbox);
   vm.runInContext(APP_SRC, sandbox);
 
   return { sandbox, elements, timers };
@@ -324,5 +326,71 @@ describe("error handling — SpeechRecognition, TTS, Clipboard, Export UI", func
     assert.equal(elements.get("sidebar").classList.contains("open"), true);
     elements.get("sidebar-close").onclick();
     assert.equal(elements.get("sidebar").classList.contains("open"), false);
+  });
+
+  it("lets worker edit wrong values via #btn-reject and save updated review", function () {
+    const { elements } = bootApp();
+    elements.get("quick-input").value = "Anjali Devi, Ward 2, 5 months, BP 120-80";
+    elements.get("quick-submit").onclick();
+
+    assert.equal(elements.get("review-sheet").classList.contains("open"), true);
+    assert.ok(elements.get("review-fields").innerHTML.includes("Anjali Devi"));
+    assert.ok(elements.get("review-fields").innerHTML.includes("120 / 80"));
+
+    elements.get("btn-reject").onclick();
+    assert.equal(elements.get("manual-modal").classList.contains("open"), true);
+    elements.get("m-sys").value = "165";
+    elements.get("m-dia").value = "100";
+    elements.get("btn-manual-save").onclick();
+
+    assert.equal(elements.get("manual-modal").classList.contains("open"), false);
+    assert.equal(elements.get("review-sheet").classList.contains("open"), true);
+    assert.ok(elements.get("review-fields").innerHTML.includes("165 / 100"));
+    assert.ok(elements.get("review-risk-banner").innerHTML.includes("Severely Elevated"));
+  });
+
+  it("shows review + guidance instead of failing silently when speech is unclear", function () {
+    const { elements } = bootApp();
+    elements.get("quick-input").value = "hello checking something";
+    elements.get("quick-submit").onclick();
+
+    assert.equal(elements.get("review-sheet").classList.contains("open"), true);
+    assert.equal(elements.get("error-banner").classList.contains("hidden"), false);
+    assert.ok(elements.get("review-transcript-box").innerHTML.includes("hello checking something"));
+  });
+
+  it("supports opening saved visit details, full recorded script, SMS recipient, and Personal AI Assistant", function () {
+    const { sandbox, elements } = bootApp();
+    elements.get("phc-phone").value = "+919876543210";
+    elements.get("phc-phone").onchange.call(elements.get("phc-phone"));
+
+    const raw = "Pooja Sharma, Ward 3, 7 months, BP 145/92, swelling";
+    elements.get("quick-input").value = raw;
+    elements.get("quick-submit").onclick();
+    elements.get("btn-confirm").onclick();
+    elements.get("sms-close").onclick();
+
+    assert.ok(elements.get("visits-list").innerHTML.includes("btn-view-visit"));
+    assert.ok(elements.get("visits-list").innerHTML.includes("btn-visit-sms"));
+
+    const reply = sandbox.askPersonalAssistant("Pooja Sharma", {
+      visits: sandbox.Storage.loadVisits(),
+      drafts: [],
+      language: "english"
+    });
+    assert.ok(reply.text.includes("Pooja Sharma"));
+    assert.ok(reply.text.includes("145/92"));
+    assert.ok(reply.actions.some(a => a.type === "OPEN_SMS"));
+
+    elements.get("btn-open-ai").onclick();
+    assert.equal(elements.get("ai-modal").classList.contains("open"), true);
+    elements.get("ai-close").onclick();
+    assert.equal(elements.get("ai-modal").classList.contains("open"), false);
+
+    elements.get("home-ai-btn").onclick();
+    assert.equal(elements.get("ai-modal").classList.contains("open"), true);
+    elements.get("ai-input").value = "High-risk patients";
+    elements.get("ai-send").onclick();
+    assert.ok(elements.get("ai-messages").children.length >= 3);
   });
 });

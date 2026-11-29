@@ -63,6 +63,10 @@
 
       <!-- Quick Actions & Type Fallback -->
       <section class="sidebar-card" aria-label="Quick actions and typing">
+        <button id="btn-open-ai" class="action-pill action-pill-featured" aria-label="Open Personal AI Assistant">
+          <span aria-hidden="true">🤖</span>
+          <span id="open-ai-label">Asha Sakhi AI Assistant</span>
+        </button>
         <div class="quick-actions-grid">
           <button id="btn-open-summary" class="action-pill" aria-label="Open daily summary">
             <span aria-hidden="true">📊</span>
@@ -146,6 +150,16 @@
         <span class="sidebar-toggle-label">Menu</span>
         <span id="sidebar-badge" class="sidebar-badge hidden">0</span>
       </button>
+
+      <button id="home-ai-btn" class="home-ai-btn" aria-label="Open Asha Sakhi Personal AI Assistant" title="Open Asha Sakhi AI Assistant">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a3 3 0 0 0-3 3v1H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3l3 3 3-3h3a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3V6a3 3 0 0 0-3-3z"/>
+          <circle cx="9.5" cy="12.5" r="1" fill="currentColor" stroke="none"/>
+          <circle cx="14.5" cy="12.5" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        <span id="home-ai-label">Asha AI</span>
+        <span class="home-ai-dot" aria-hidden="true"></span>
+      </button>
     </header>
 
     <section class="voice-stage" aria-label="Voice visit recorder">
@@ -185,6 +199,7 @@
   <div class="overlay" id="review-overlay"></div>
   <div class="review-sheet" id="review-sheet" role="dialog" aria-modal="true" aria-label="Review visit">
     <h2 id="review-heading">Review Visit</h2>
+    <div id="review-transcript-box" class="review-transcript" style="display:none;"></div>
     <div id="review-fields"></div>
     <div id="review-risk-banner"></div>
     <div class="review-actions" id="review-actions">
@@ -234,10 +249,62 @@
     <div class="modal-body">
       <button class="modal-close" id="sms-close" aria-label="Close SMS preview">✕</button>
       <h2 id="sms-heading">PHC Doctor SMS (Demo)</h2>
+      <div class="sms-recipient-note" id="sms-recipient-note"></div>
       <div class="sms-preview" id="sms-preview"></div>
       <div class="summary-actions">
         <button id="btn-sms-open" aria-label="Open in SMS app">📱 Open SMS App</button>
+        <button id="btn-sms-share" aria-label="Share visit alert via device share">📤 Share</button>
         <button id="btn-sms-copy" aria-label="Copy SMS and mark sent">📋 Copy &amp; Mark Sent</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Visit Detail modal -->
+  <div class="modal" id="visit-detail-modal" role="dialog" aria-modal="true" aria-label="Saved visit details">
+    <div class="modal-bg" id="visit-detail-modal-bg"></div>
+    <div class="modal-body">
+      <button class="modal-close" id="visit-detail-close" aria-label="Close visit details">✕</button>
+      <h2 id="detail-heading">Saved Visit Details</h2>
+      <div id="detail-risk-banner"></div>
+      <div id="detail-fields"></div>
+      <div class="detail-script-card">
+        <div class="detail-script-label" id="detail-script-label">Full Recorded Script</div>
+        <div class="detail-script-text" id="detail-transcript">—</div>
+      </div>
+      <div class="summary-actions">
+        <button id="btn-detail-sms" aria-label="Share this visit via SMS">📱 Send SMS</button>
+        <button id="btn-detail-edit" aria-label="Edit this saved visit">✏️ Edit</button>
+        <button id="btn-detail-copy" aria-label="Copy visit summary">📋 Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal AI Assistant modal -->
+  <div class="modal" id="ai-modal" role="dialog" aria-modal="true" aria-label="Personal AI Assistant">
+    <div class="modal-bg" id="ai-modal-bg"></div>
+    <div class="modal-body ai-modal-body">
+      <button class="modal-close" id="ai-close" aria-label="Close AI Assistant">✕</button>
+      <div class="ai-header">
+        <div class="ai-avatar" aria-hidden="true">🤖</div>
+        <div>
+          <h2 id="ai-heading" style="margin-bottom:2px;padding-right:40px;">Asha Sakhi AI</h2>
+          <p class="ai-subtitle" id="ai-subtitle">Offline personal assistant for visits &amp; ANC support</p>
+        </div>
+      </div>
+
+      <div class="ai-chips" id="ai-chips">
+        <button type="button" class="ai-chip" data-query="High-risk patients">🔴 High-risk patients</button>
+        <button type="button" class="ai-chip" data-query="Today's summary">📊 Today's summary</button>
+        <button type="button" class="ai-chip" data-query="Danger signs">⚠️ ANC danger signs</button>
+        <button type="button" class="ai-chip" data-query="Next visits">📅 Follow-ups</button>
+      </div>
+
+      <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+
+      <div class="ai-input-bar">
+        <button type="button" id="ai-mic-btn" class="ai-mic-btn" aria-label="Speak to AI assistant" title="Speak">🎙️</button>
+        <input type="text" id="ai-input" placeholder="Ask about visits, BP, danger signs…" aria-label="Ask Asha Sakhi AI">
+        <button type="button" id="ai-send" class="ai-send-btn" aria-label="Send message to AI assistant">Send</button>
       </div>
     </div>
   </div>
@@ -262,6 +329,10 @@
         <div class="status status-nokey" id="bhashini-status">Key not set (add VITE_BHASHINI_API_KEY in .env)</div>
       </div>
       <hr class="modal-divider">
+      <div class="form-group">
+        <label id="phc-phone-label" for="phc-phone">PHC Doctor Phone (Optional for SMS)</label>
+        <input id="phc-phone" type="tel" placeholder="e.g. +919876543210">
+      </div>
       <label class="settings-check-label" for="sim-offline">
         <input type="checkbox" id="sim-offline" aria-label="Simulate Offline" style="width:20px;height:20px;">
         <span id="sim-offline-text">Simulate Offline</span>
@@ -273,6 +344,7 @@
 
 <script src="parser.js"></script>
 <script src="storage.js"></script>
+<script src="assistant.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -2,13 +2,14 @@
    AshaVani – Service Worker  (offline-first cache strategy)
    ─────────────────────────────────────────────────────────────── */
 
-var CACHE = "ashavani-v4";
+var CACHE = "ashavani-v7";
 var ASSETS = [
   "/",
   "/index.html",
   "/style.css",
   "/parser.js",
   "/storage.js",
+  "/assistant.js",
   "/app.js",
   "/icon.svg",
   "/manifest.json"
